@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f0a2a">
+<title>Imposter - Party Game</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0f0a2a;--surface:rgba(255,255,255,.06);--surface2:rgba(255,255,255,.1);
+--text:#f0eef6;--text2:rgba(255,255,255,.6);--accent:#7c3aed;--accent2:#a855f7;
+--danger:#ef4444;--success:#22c55e;--warning:#f59e0b;
+--glass:rgba(255,255,255,.08);--glass-border:rgba(255,255,255,.12);
+--radius:16px;--radius-sm:10px;--radius-lg:24px;
+--shadow:0 8px 32px rgba(0,0,0,.3);
+--transition:all .3s cubic-bezier(.4,0,.2,1);
+}
+[data-theme="light"]{
+--bg:#f0eef6;--surface:rgba(0,0,0,.04);--surface2:rgba(0,0,0,.08);
+--text:#1a1430;--text2:rgba(0,0,0,.5);
+--glass:rgba(255,255,255,.6);--glass-border:rgba(0,0,0,.08);
+--shadow:0 8px 32px rgba(0,0,0,.1);
+}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);transition:background .4s,color .4s}
+.app{height:100%;width:100%;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:20px;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));overflow-y:auto;opacity:0;pointer-events:none;transform:translateY(30px);transition:opacity .4s cubic-bezier(.4,0,.2,1),transform .4s cubic-bezier(.4,0,.2,1)}
+.screen.active{opacity:1;pointer-events:auto;transform:translateY(0)}
+.screen.exit{opacity:0;transform:translateY(-30px)}
+.bg-gradient{position:fixed;inset:0;z-index:-1;background:linear-gradient(135deg,#0f0a2a 0%,#1e1145 30%,#2d1b69 60%,#1a0f3c 100%)}
+[data-theme="light"] .bg-gradient{background:linear-gradient(135deg,#f0eef6 0%,#e8e0f0 30%,#ddd0f0 60%,#f0eef6 100%)}
+.bg-orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.3;animation:orbFloat 20s ease-in-out infinite}
+.orb:nth-child(1){width:300px;height:300px;background:#7c3aed;top:-50px;left:-50px;animation-delay:0s}
+.orb:nth-child(2){width:250px;height:250px;background:#a855f7;bottom:-50px;right:-50px;animation-delay:-7s}
+.orb:nth-child(3){width:200px;height:200px;background:#6366f1;top:50%;left:50%;animation-delay:-14s}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}25%{transform:translate(50px,-30px) scale(1.1)}50%{transform:translate(-30px,50px) scale(.9)}75%{transform:translate(40px,20px) scale(1.05)}}
+.glass{background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:16px 32px;border:none;border-radius:var(--radius);font-size:16px;font-weight:600;cursor:pointer;transition:var(--transition);touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--x,50%) var(--y,50%),rgba(255,255,255,.2),transparent 60%);opacity:0;transition:opacity .3s}
+.btn:active::after{opacity:1}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 20px rgba(124,58,237,.4)}
+.btn-primary:hover{box-shadow:0 6px 30px rgba(124,58,237,.5);transform:translateY(-1px)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--glass-border)}
+.btn-danger{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff}
+.btn-success{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff}
+.btn-lg{padding:20px 40px;font-size:18px;border-radius:var(--radius-lg)}
+.btn-block{width:100%}
+.btn-icon{width:48px;height:48px;padding:0;border-radius:50%}
+.title{font-size:clamp(36px,8vw,56px);font-weight:800;letter-spacing:-1px;line-height:1.1}
+.subtitle{font-size:clamp(14px,3vw,18px);color:var(--text2);font-weight:400}
+.card{padding:20px;border-radius:var(--radius);background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border)}
+input[type="text"],input[type="url"],input[type="number"]{width:100%;padding:14px 18px;background:var(--surface);border:1px solid var(--glass-border);border-radius:var(--radius-sm);color:var(--text);font-size:16px;outline:none;transition:var(--transition)}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,58,237,.2)}
+.badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}
+.scroll-container{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroll-container::-webkit-scrollbar{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;font-size:14px;background:var(--surface);border:1px solid var(--glass-border);cursor:pointer;transition:var(--transition);white-space:nowrap}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.toggle{position:relative;width:52px;height:28px;background:var(--surface2);border-radius:14px;cursor:pointer;transition:var(--transition);border:1px solid var(--glass-border);flex-shrink:0}
+.toggle.active{background:var(--accent)}
+.toggle::after{content:'';position:absolute;width:22px;height:22px;background:#fff;border-radius:50%;top:2px;left:2px;transition:var(--transition);box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.toggle.active::after{left:27px}
+.player-tag{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--glass-border);animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 20px rgba(124,58,237,.3)}50%{box-shadow:0 0 40px rgba(124,58,237,.6)}}
+@keyframes reveal{0%{clip-path:circle(0% at 50% 50%)}100%{clip-path:circle(100% at 50% 50%)}}
+@keyframes confetti{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+.category-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.category-card{padding:14px;border-radius:var(--radius-sm);background:var(--surface);border:1px solid var(--glass-border);cursor:pointer;transition:var(--transition);text-align:center;font-size:14px;font-weight:500;position:relative;overflow:hidden}
+.category-card:active{transform:scale(.96)}
+.category-card.selected{background:rgba(124,58,237,.2);border-color:var(--accent)}
+.category-card .fav-btn{position:absolute;top:6px;right:6px;font-size:16px;cursor:pointer;opacity:.5;transition:opacity .2s}
+.category-card .fav-btn.faved{opacity:1}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.active{opacity:1;pointer-events:auto}
+.modal{background:var(--bg);border:1px solid var(--glass-border);border-radius:var(--radius-lg);padding:28px;max-width:400px;width:90%;max-height:80vh;overflow-y:auto;transform:scale(.9);transition:transform .3s}
+.overlay.active .modal{transform:scale(1)}
+.imposter-text{font-size:clamp(24px,6vw,36px);font-weight:800;color:#ef4444;text-shadow:0 0 30px rgba(239,68,68,.5);animation:pulse 2s ease-in-out infinite}
+.word-text{font-size:clamp(28px,7vw,42px);font-weight:800;color:var(--success);text-shadow:0 0 30px rgba(34,197,94,.3)}
+.privacy-screen{position:absolute;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;color:#fff}
+.hold-reveal{position:relative;width:200px;height:200px;border-radius:50%;background:var(--surface);border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:var(--transition)}
+.hold-reveal:active{background:rgba(124,58,237,.2);animation:glowPulse .5s ease-in-out infinite}
+.hold-progress{position:absolute;inset:-3px;border-radius:50%;border:3px solid transparent;border-top-color:var(--accent);transition:transform .1s linear}
+.tab-bar{display:flex;gap:4px;background:var(--surface);border-radius:var(--radius-sm);padding:4px}
+.tab{flex:1;padding:10px;text-align:center;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);color:var(--text2)}
+.tab.active{background:var(--accent);color:#fff}
+.search-bar{position:relative}
+.search-bar input{padding-left:44px}
+.search-bar .icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text2);font-size:18px}
+.stat-card{text-align:center;padding:16px}
+.stat-card .num{font-size:32px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-card .label{font-size:12px;color:var(--text2);margin-top:4px}
+@media(min-width:768px){.screen{padding:40px;max-width:600px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<div class="bg-gradient"></div>
+<div class="bg-orbs"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
+
+<!-- HOME SCREEN -->
+<div class="screen active" id="screen-home">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center">
+<div style="font-size:64px;margin-bottom:8px">🕵️</div>
+<h1 class="title" style="background:linear-gradient(135deg,#a855f7,#6366f1,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent">IMPOSTER</h1>
+<p class="subtitle">Find the fake among you</p>
+<div style="margin-top:32px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px">
+<button class="btn btn-primary btn-lg btn-block" onclick="showScreen('screen-players')">🎮 Start Game</button>
+<button class="btn btn-secondary btn-block" onclick="showScreen('screen-categories-lib')">📚 Category Library</button>
+<button class="btn btn-secondary btn-block" onclick="showScreen('screen-stats')">📊 Statistics</button>
+<button class="btn btn-secondary btn-block" onclick="showScreen('screen-settings')">⚙️ Settings</button>
+</div>
+</div>
+<p style="text-align:center;font-size:12px;color:var(--text2)">v1.0 • Pass & Play Party Game</p>
+</div>
+
+<!-- PLAYER SETUP -->
+<div class="screen" id="screen-players">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+<button class="btn btn-icon btn-secondary" onclick="showScreen('screen-home')">←</button>
+<div><h2 style="font-size:22px;font-weight:700">Players</h2><p class="subtitle" id="player-count-label">3-10 players required</p></div>
+</div>
+<div style="display:flex;gap:8px;margin-bottom:16px">
+<input type="text" id="player-input" placeholder="Enter player name..." maxlength="20" onkeydown="if(event.key==='Enter')addPlayer()">
+<button class="btn btn-primary" onclick="addPlayer()" style="padding:14px 20px;white-space:nowrap">+ Add</button>
+</div>
+<div id="player-list" class="scroll-container" style="flex:1;display:flex;flex-direction:column;gap:8px;margin-bottom:16px"></div>
+<div style="display:flex;gap:8px;margin-bottom:12px">
+<button class="btn btn-secondary btn-block" onclick="shufflePlayers()">🔀 Shuffle Order</button>
+</div>
+<button class="btn btn-primary btn-lg btn-block" id="btn-continue-players" onclick="goToCategories()" disabled>Continue →</button>
+</div>
+
+<!-- CATEGORY SELECTION -->
+<div class="screen" id="screen-categories">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+<button class="btn btn-icon btn-secondary" onclick="showScreen('screen-players')">←</button>
+<div><h2 style="font-size:22px;font-weight:700">Pick a Category</h2><p class="subtitle">Choose what everyone will guess</p></div>
+</div>
+<div class="search-bar" style="margin-bottom:12px">
+<span class="icon">🔍</span>
+<input type="text" id="cat-search" placeholder="Search categories..." oninput="filterCategories()">
+</div>
+<div style="display:flex;gap:8px;margin-bottom:12px;overflow-x:auto" class="scroll-container">
+<button class="chip active" data-filter="all" onclick="setCatFilter(this,'all')">All</button>
+<button class="chip" data-filter="favorites" onclick="setCatFilter(this,'favorites')">⭐ Favorites</button>
+<button class="chip" data-filter="recent" onclick="setCatFilter(this,'recent')">🕒 Recent</button>
+</div>
+<button class="btn btn-secondary btn-block" onclick="randomCategory()" style="margin-bottom:12px">🎲 Random Category</button>
+<div id="category-grid" class="category-grid scroll-container" style="flex:1;align-content:start"></div>
+<button class="btn btn-primary btn-lg btn-block" id="btn-start-game" onclick="startGame()" disabled style="margin-top:12px">Start Game →</button>
+</div>
+
+<!-- CATEGORY LIBRARY -->
+<div class="screen" id="screen-categories-lib">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+<button class="btn btn-icon btn-secondary" onclick="showScreen('screen-home')">←</button>
+<div><h2 style="font-size:22px;font-weight:700">Category Library</h2><p class="subtitle" id="lib-count"></p></div>
+</div>
+<div class="search-bar" style="margin-bottom:12px">
+<span class="icon">🔍</span>
+<input type="text" id="lib-search" placeholder="Search categories..." oninput="filterLibrary()">
+</div>
+<div id="library-grid" class="category-grid scroll-container" style="flex:1;align-content:start"></div>
+</div>
+
+<!-- PASS DEVICE -->
+<div class="screen" id="screen-pass">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:20px">
+<div style="font-size:48px">📱</div>
+<h2 style="font-size:24px;font-weight:700">Pass the phone to</h2>
+<div id="pass-player-name" style="font-size:clamp(32px,8vw,48px);font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent"></div>
+<p class="subtitle">Don't let anyone else see!</p>
+<button class="btn btn-primary btn-lg" onclick="showReveal()" style="margin-top:20px;min-width:200px">👁️ I'M READY</button>
+</div>
+<div style="text-align:center;margin-bottom:8px">
+<p class="subtitle" id="pass-progress"></p>
+</div>
+</div>
+
+<!-- ROLE REVEAL -->
+<div class="screen" id="screen-reveal">
+<div id="reveal-privacy" class="privacy-screen">
+<div class="hold-reveal" id="hold-btn" ontouchstart="startHold(event)" ontouchend="endHold()" onmousedown="startHold(event)" onmouseup="endHold()" onmouseleave="endHold()">
+<div class="hold-progress" id="hold-progress"></div>
+<span style="font-size:14px;font-weight:600;text-align:center;padding:10px">HOLD TO<br>REVEAL</span>
+</div>
+<p style="font-size:14px;color:rgba(255,255,255,.5)">Press and hold to see your role</p>
+</div>
+<div id="reveal-content" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;opacity:0;transition:opacity .5s">
+<div id="reveal-role-icon" style="font-size:64px"></div>
+<div id="reveal-category" style="font-size:14px;color:var(--text2)"></div>
+<div id="reveal-role-text"></div>
+<div id="reveal-word-container"></div>
+<button class="btn btn-danger btn-lg" onclick="hideRole()" style="margin-top:24px;min-width:200px">🙈 HIDE ROLE</button>
+</div>
+</div>
+
+<!-- DISCUSSION -->
+<div class="screen" id="screen-discuss">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:20px">
+<div style="font-size:64px">🗣️</div>
+<h2 style="font-size:clamp(24px,6vw,32px);font-weight:800">Everyone has seen their role!</h2>
+<p class="subtitle" style="max-width:300px">Discuss with each other and try to find the Imposter. Vote in real life!</p>
+<div id="discuss-category" class="badge" style="background:var(--surface);font-size:14px;padding:8px 16px;margin-top:8px"></div>
+<button class="btn btn-danger btn-lg" onclick="showImposterReveal()" style="margin-top:32px;min-width:240px;animation:pulse 2s infinite">🔍 REVEAL IMPOSTER</button>
+</div>
+</div>
+
+<!-- END / REVEAL -->
+<div class="screen" id="screen-end">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px">
+<div id="confetti-container" style="position:fixed;inset:0;pointer-events:none;z-index:10"></div>
+<div style="font-size:64px" id="end-icon">🕵️</div>
+<h2 style="font-size:20px;color:var(--text2)">The Imposter was...</h2>
+<div id="end-imposter" style="font-size:clamp(32px,8vw,48px);font-weight:800;color:#ef4444;text-shadow:0 0 30px rgba(239,68,68,.4)"></div>
+<div class="card" style="width:100%;max-width:300px;margin-top:8px">
+<p style="font-size:13px;color:var(--text2)">Category</p>
+<p style="font-size:18px;font-weight:700" id="end-category"></p>
+<hr style="border:none;border-top:1px solid var(--glass-border);margin:12px 0">
+<p style="font-size:13px;color:var(--text2)">Secret Word</p>
+<p style="font-size:22px;font-weight:800;color:var(--success)" id="end-word"></p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;margin-top:24px">
+<button class="btn btn-primary btn-block" onclick="playAgainSame()">🔄 Play Again (Same Players)</button>
+<button class="btn btn-secondary btn-block" onclick="showScreen('screen-players')">👥 New Players</button>
+<button class="btn btn-secondary btn-block" onclick="showScreen('screen-home')">🏠 Home</button>
+</div>
+</div>
+</div>
+
+<!-- SETTINGS -->
+<div class="screen" id="screen-settings">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+<button class="btn btn-icon btn-secondary" onclick="showScreen('screen-home')">←</button>
+<h2 style="font-size:22px;font-weight:700">Settings</h2>
+</div>
+<div class="scroll-container" style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div class="card">
+<h3 style="font-size:15px;font-weight:700;margin-bottom:16px">🎨 Appearance</h3>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span>Theme</span>
+<div class="tab-bar" style="width:auto">
+<div class="tab" data-theme-btn="dark" onclick="setTheme('dark')">Dark</div>
+<div class="tab" data-theme-btn="light" onclick="setTheme('light')">Light</div>
+<div class="tab" data-theme-btn="system" onclick="setTheme('system')">Auto</div>
+</div>
+</div>
+</div>
+</div>
+<div class="card">
+<h3 style="font-size:15px;font-weight:700;margin-bottom:16px">🔊 Feedback</h3>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span>Sound Effects</span>
+<div class="toggle" id="toggle-sound" onclick="toggleSetting('sound',this)"></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span>Animations</span>
+<div class="toggle active" id="toggle-anim" onclick="toggleSetting('animations',this)"></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span>Haptic Feedback</span>
+<div class="toggle" id="toggle-haptic" onclick="toggleSetting('haptic',this)"></div>
+</div>
+</div>
+</div>
+<div class="card">
+<h3 style="font-size:15px;font-weight:700;margin-bottom:16px">🤖 AI Categories</h3>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span>Enable AI Generation</span>
+<div class="toggle" id="toggle-ai" onclick="toggleAI(this)"></div>
+</div>
+<div id="ai-settings" style="display:none;flex-direction:column;gap:10px">
+<input type="url" id="ollama-url" placeholder="Ollama endpoint (e.g. http://localhost:11434)" value="http://localhost:11434">
+<input type="text" id="ollama-model" placeholder="Model name (e.g. llama3)" value="llama3">
+<div style="display:flex;gap:8px">
+<button class="btn btn-secondary btn-block" onclick="testOllama()">🔗 Test Connection</button>
+<button class="btn btn-primary btn-block" onclick="generateAICategory()">✨ Generate</button>
+</div>
+<p id="ai-status" style="font-size:12px;color:var(--text2)"></p>
+</div>
+</div>
+</div>
+<div class="card">
+<h3 style="font-size:15px;font-weight:700;margin-bottom:16px">⚠️ Data</h3>
+<button class="btn btn-danger btn-block" onclick="resetStats()">Reset All Statistics</button>
+</div>
+</div>
+</div>
+
+<!-- STATISTICS -->
+<div class="screen" id="screen-stats">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+<button class="btn btn-icon btn-secondary" onclick="showScreen('screen-home')">←</button>
+<h2 style="font-size:22px;font-weight:700">Statistics</h2>
+</div>
+<div class="scroll-container" style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div class="card stat-card"><div class="num" id="stat-games">0</div><div class="label">Games Played</div></div>
+<div class="card stat-card"><div class="num" id="stat-players">0</div><div class="label">Unique Players</div></div>
+<div class="card stat-card"><div class="num" id="stat-categories">0</div><div class="label">Categories Used</div></div>
+<div class="card stat-card"><div class="num" id="stat-streak">0</div><div class="label">Current Streak</div></div>
+</div>
+<div class="card">
+<h3 style="font-size:15px;font-weight:700;margin-bottom:12px">🏆 Most Played Categories</h3>
+<div id="stat-top-cats" style="display:flex;flex-direction:column;gap:8px"></div>
+</div>
+<div class="card">
+<h3 style="font-size:15px;font-weight:700;margin-bottom:12px">🕵️ Imposter Frequency</h3>
+<div id="stat-imposters" style="display:flex;flex-direction:column;gap:8px"></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- MODAL OVERLAY -->
+<div class="overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+<div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+/* ==========================================
+   WORD PACK DATABASE - 200+ Categories
+   ========================================== */
+const WORD_PACKS = {
+"Animals": ["Dog","Cat","Elephant","Lion","Tiger","Bear","Wolf","Fox","Rabbit","Deer","Horse","Cow","Pig","Sheep","Goat","Monkey","Gorilla","Chimpanzee","Giraffe","Zebra","Hippo","Rhino","Crocodile","Alligator","Snake","Lizard","Turtle","Frog","Eagle","Hawk","Owl","Parrot","Penguin","Flamingo","Swan","Duck","Chicken","Turkey","Peacock","Dolphin","Whale","Shark","Octopus","Jellyfish","Starfish","Crab","Lobster","Butterfly","Bee","Ant","Spider","Scorpion","Bat","Squirrel","Raccoon","Panda","Koala","Kangaroo","Platypus","Hedgehog","Otter","Seal","Walrus","Moose","Bison","Camel","Llama","Cheetah","Leopard","Jaguar","Hyena"],
+"Food": ["Pizza","Burger","Sushi","Pasta","Tacos","Steak","Salad","Soup","Rice","Bread","Cheese","Eggs","Bacon","Sandwich","Burrito","Curry","Ramen","Pho","Dumpling","Spring Roll","Fried Chicken","Lobster","Salmon","Shrimp","Crab Cake","Fish and Chips","Meatball","Lasagna","Risotto","Pad Thai","Falafel","Hummus","Guacamole","Nachos","Quesadilla","Hot Dog","Corn Dog","Pretzel","Bagel","Croissant","Pancake","Waffle","French Toast","Omelette","Cereal","Oatmeal","Yogurt","Granola","Smoothie","Acai Bowl","Poke Bowl","Kebab","Gyro","Shawarma","Biryani","Tikka Masala","Jambalaya","Gumbo","Chili","Mac and Cheese"],
+"Fast Food": ["McDonald's","Burger King","Wendy's","Taco Bell","KFC","Subway","Chick-fil-A","Popeyes","Arby's","Sonic","Jack in the Box","In-N-Out","Five Guys","Whataburger","Culver's","Panda Express","Chipotle","Domino's","Pizza Hut","Papa John's","Little Caesars","Dunkin","Starbucks","Tim Hortons","Dairy Queen","Baskin Robbins","Krispy Kreme","Wingstop","Raising Cane's","Shake Shack","Firehouse Subs","Jimmy John's","Jersey Mike's","Panera Bread","Nando's","Carl's Jr","Hardee's","Del Taco","El Pollo Loco","White Castle","Checkers","Zaxby's","Bojangles","Church's Chicken","Long John Silver's","Captain D's","Auntie Anne's","Cinnabon","Jamba Juice","Smoothie King"],
+"Countries": ["United States","Canada","Mexico","Brazil","Argentina","United Kingdom","France","Germany","Spain","Italy","Portugal","Netherlands","Belgium","Switzerland","Austria","Sweden","Norway","Denmark","Finland","Iceland","Russia","China","Japan","South Korea","India","Australia","New Zealand","Egypt","South Africa","Nigeria","Kenya","Morocco","Turkey","Greece","Poland","Czech Republic","Ireland","Scotland","Thailand","Vietnam","Indonesia","Philippines","Malaysia","Singapore","Colombia","Peru","Chile","Cuba","Jamaica","Saudi Arabia","Israel","Iran","Pakistan","Bangladesh","Ukraine","Romania","Hungary","Croatia","Serbia","Mongolia"],
+"Cities": ["New York","Los Angeles","Chicago","Houston","Miami","San Francisco","Seattle","Boston","Denver","Nashville","London","Paris","Tokyo","Sydney","Dubai","Barcelona","Rome","Berlin","Amsterdam","Toronto","Vancouver","Hong Kong","Singapore","Mumbai","Bangkok","Istanbul","Cairo","Rio de Janeiro","Buenos Aires","Mexico City","Seoul","Shanghai","Beijing","Moscow","Dublin","Prague","Vienna","Budapest","Lisbon","Athens","Stockholm","Copenhagen","Oslo","Helsinki","Zurich","Edinburgh","Florence","Venice","Kyoto","Melbourne","Honolulu","Las Vegas","New Orleans","Portland","Austin","San Diego","Phoenix","Detroit","Philadelphia"],
+"Movies": ["The Lion King","Titanic","Avatar","Star Wars","The Avengers","Jurassic Park","Harry Potter","The Matrix","Forrest Gump","The Godfather","Inception","Frozen","Finding Nemo","Toy Story","Shrek","The Dark Knight","Pulp Fiction","Gladiator","Braveheart","The Shawshank Redemption","Fight Club","Back to the Future","E.T.","Jaws","Rocky","Spider-Man","Batman","Superman","Iron Man","Black Panther","Wonder Woman","The Wizard of Oz","Ghostbusters","Home Alone","Mean Girls","The Notebook","Grease","Dirty Dancing","Top Gun","Mission Impossible","James Bond","Indiana Jones","Pirates of the Caribbean","Lord of the Rings","The Hunger Games","Twilight","Transformers","Fast and Furious","John Wick","Deadpool"],
+"TV Shows": ["Friends","The Office","Breaking Bad","Game of Thrones","Stranger Things","The Simpsons","Seinfeld","How I Met Your Mother","The Big Bang Theory","Grey's Anatomy","The Walking Dead","Lost","24","House","Dexter","Prison Break","Narcos","Money Heist","Squid Game","Wednesday","The Mandalorian","The Witcher","Bridgerton","Ted Lasso","Succession","Yellowstone","Cobra Kai","Ozark","Peaky Blinders","The Crown","Black Mirror","Westworld","Vikings","The Boys","Loki","WandaVision","Euphoria","Outer Banks","Riverdale","13 Reasons Why","You","Lucifer","The Good Place","Brooklyn Nine-Nine","Schitt's Creek","Modern Family","New Girl","Parks and Recreation","Community","Arrested Development"],
+"Cartoons": ["SpongeBob","Tom and Jerry","Scooby-Doo","Bugs Bunny","Mickey Mouse","Pokemon","Dragon Ball Z","Naruto","Dora the Explorer","Peppa Pig","Paw Patrol","Adventure Time","Regular Show","Gravity Falls","Steven Universe","The Powerpuff Girls","Dexter's Laboratory","Courage the Cowardly Dog","Ed Edd n Eddy","Johnny Bravo","Samurai Jack","Teen Titans","Avatar The Last Airbender","Kim Possible","Phineas and Ferb","Fairly OddParents","Jimmy Neutron","Danny Phantom","Ben 10","Generator Rex","Total Drama","Gumball","We Bare Bears","Craig of the Creek","The Loud House","Bluey","Cocomelon","PJ Masks","Miraculous Ladybug","Voltron","ThunderCats","He-Man","Transformers","GI Joe","Garfield","Rugrats","Hey Arnold","Wild Thornberrys","Recess","Doug"],
+"Anime": ["Naruto","One Piece","Dragon Ball","Attack on Titan","My Hero Academia","Demon Slayer","Jujutsu Kaisen","One Punch Man","Death Note","Fullmetal Alchemist","Hunter x Hunter","Bleach","Sailor Moon","Cowboy Bebop","Neon Genesis Evangelion","Sword Art Online","Tokyo Ghoul","Fairy Tail","Black Clover","Mob Psycho 100","Spy x Family","Chainsaw Man","Vinland Saga","Dr. Stone","The Promised Neverland","Re:Zero","Steins;Gate","Code Geass","Overlord","That Time I Got Reincarnated as a Slime","Konosuba","Shield Hero","Mushoku Tensei","Violet Evergarden","Your Name","Spirited Away","Princess Mononoke","Howl's Moving Castle","Akira","Ghost in the Shell","Inuyasha","Yu Yu Hakusho","Rurouni Kenshin","Trigun","Berserk","Claymore","Parasyte","Psycho-Pass","Haikyuu","Kuroko's Basketball"],
+"Sports": ["Soccer","Basketball","Football","Baseball","Tennis","Golf","Swimming","Boxing","Wrestling","Hockey","Volleyball","Cricket","Rugby","Badminton","Table Tennis","Skiing","Snowboarding","Surfing","Skateboarding","Cycling","Running","Marathon","Gymnastics","Karate","Judo","Taekwondo","Fencing","Archery","Bowling","Darts","Polo","Lacrosse","Handball","Water Polo","Diving","Figure Skating","Curling","Bobsled","Luge","Rock Climbing","Rowing","Sailing","Canoeing","Equestrian","Triathlon","Decathlon","Weightlifting","Powerlifting","CrossFit","MMA"],
+"Olympic Sports": ["100m Sprint","200m Dash","400m Race","800m Run","Marathon","110m Hurdles","High Jump","Long Jump","Triple Jump","Pole Vault","Shot Put","Discus","Javelin","Hammer Throw","Decathlon","Heptathlon","Race Walking","Relay Race","Steeplechase","Artistic Gymnastics","Rhythmic Gymnastics","Trampoline","Freestyle Swimming","Backstroke","Breaststroke","Butterfly Stroke","Synchronized Swimming","Water Polo","Diving","Open Water Swimming","Basketball","Volleyball","Beach Volleyball","Handball","Soccer","Field Hockey","Tennis","Badminton","Table Tennis","Boxing","Wrestling","Judo","Taekwondo","Fencing","Archery","Shooting","Weightlifting","Cycling","Rowing","Canoeing","Sailing","Equestrian","Modern Pentathlon","Triathlon","Rugby Sevens","Golf","Surfing","Skateboarding","Sport Climbing","Breaking"],
+"Jobs": ["Doctor","Nurse","Teacher","Lawyer","Engineer","Architect","Chef","Pilot","Firefighter","Police Officer","Astronaut","Dentist","Veterinarian","Pharmacist","Surgeon","Psychologist","Accountant","Plumber","Electrician","Carpenter","Mechanic","Farmer","Fisherman","Scientist","Professor","Librarian","Journalist","Photographer","Artist","Musician","Actor","Director","Producer","Writer","Editor","Designer","Programmer","Analyst","Consultant","Manager","CEO","Janitor","Bus Driver","Taxi Driver","Waiter","Bartender","Barber","Florist","Baker","Butcher","Cashier","Security Guard","Paramedic","Detective","Judge","Mayor","Diplomat","Translator","Coach","Referee"],
+"Professions": ["Neurosurgeon","Cardiologist","Dermatologist","Radiologist","Anesthesiologist","Orthopedist","Pediatrician","Oncologist","Psychiatrist","Optometrist","Chiropractor","Physical Therapist","Occupational Therapist","Speech Therapist","Nutritionist","Geneticist","Epidemiologist","Biomedical Engineer","Aerospace Engineer","Civil Engineer","Chemical Engineer","Software Engineer","Data Scientist","Machine Learning Engineer","Cybersecurity Analyst","Network Administrator","Database Administrator","Cloud Architect","UX Designer","Graphic Designer","Interior Designer","Fashion Designer","Industrial Designer","Urban Planner","Surveyor","Geologist","Meteorologist","Oceanographer","Archaeologist","Anthropologist","Sociologist","Economist","Political Scientist","Historian","Philosopher","Theologian","Linguist","Statistician","Actuary","Investment Banker"],
+"Celebrities": ["Taylor Swift","Beyoncé","Drake","Rihanna","Ed Sheeran","Ariana Grande","Justin Bieber","Selena Gomez","Billie Eilish","Bad Bunny","The Weeknd","Dua Lipa","Harry Styles","Olivia Rodrigo","Post Malone","Doja Cat","Lizzo","BTS","BLACKPINK","Shakira","Lady Gaga","Bruno Mars","Adele","Eminem","Kanye West","Jay-Z","Nicki Minaj","Cardi B","Travis Scott","SZA","Kendrick Lamar","Tyler the Creator","Dwayne Johnson","Tom Holland","Zendaya","Timothée Chalamet","Chris Hemsworth","Robert Downey Jr","Scarlett Johansson","Leonardo DiCaprio","Brad Pitt","Angelina Jolie","Margot Robbie","Ryan Reynolds","Tom Hanks","Keanu Reeves","Will Smith","Oprah Winfrey","Elon Musk","Mark Zuckerberg"],
+"Historical Figures": ["Abraham Lincoln","George Washington","Julius Caesar","Cleopatra","Napoleon","Queen Elizabeth","Alexander the Great","Genghis Khan","Leonardo da Vinci","Michelangelo","Galileo","Isaac Newton","Albert Einstein","Nikola Tesla","Thomas Edison","Marie Curie","Charles Darwin","Mahatma Gandhi","Martin Luther King Jr","Nelson Mandela","Winston Churchill","Franklin Roosevelt","Theodore Roosevelt","Joan of Arc","William Shakespeare","Mozart","Beethoven","Bach","Confucius","Buddha","Aristotle","Plato","Socrates","Marco Polo","Christopher Columbus","Ferdinand Magellan","Amelia Earhart","Wright Brothers","Henry Ford","Walt Disney","Steve Jobs","Bill Gates","Mark Twain","Edgar Allan Poe","Frida Kahlo","Pablo Picasso","Vincent van Gogh","Tutankhamun","Blackbeard","Sitting Bull"],
+"Cars": ["Toyota Camry","Honda Civic","Ford Mustang","Chevrolet Corvette","BMW M3","Mercedes-Benz S-Class","Audi R8","Porsche 911","Ferrari 488","Lamborghini Aventador","Tesla Model S","Nissan GT-R","Mazda MX-5 Miata","Subaru WRX","Volkswagen Golf","Jeep Wrangler","Ford F-150","Chevrolet Silverado","Ram 1500","Toyota Tacoma","Honda CR-V","Toyota RAV4","Ford Explorer","Chevrolet Tahoe","Range Rover","Cadillac Escalade","Lincoln Navigator","Rolls-Royce Phantom","Bentley Continental","Aston Martin DB11","McLaren 720S","Bugatti Chiron","Pagani Huayra","Koenigsegg Agera","Maserati Ghibli","Alfa Romeo Giulia","Lexus LC","Infiniti Q60","Acura NSX","Dodge Challenger","Dodge Charger","Chrysler 300","Kia Stinger","Hyundai Veloster","Mini Cooper","Fiat 500","Smart Car","DeLorean","Shelby Cobra","Pontiac Firebird"],
+"Brands": ["Apple","Google","Amazon","Microsoft","Nike","Adidas","Coca-Cola","Pepsi","McDonald's","Samsung","Sony","Nintendo","Disney","Netflix","Spotify","Tesla","BMW","Mercedes","Gucci","Louis Vuitton","Chanel","Prada","Rolex","Ray-Ban","Lego","Ikea","Walmart","Target","Costco","Whole Foods","Starbucks","Dunkin","Red Bull","Monster","Gatorade","Under Armour","Puma","Reebok","New Balance","Converse","Vans","Lululemon","Patagonia","North Face","Columbia","H&M","Zara","Uniqlo","Gap","Old Navy"],
+"Video Games": ["Minecraft","Fortnite","Roblox","Among Us","GTA V","Call of Duty","FIFA","Madden","NBA 2K","Mario Kart","Super Smash Bros","Zelda","Pokemon","Animal Crossing","Apex Legends","Valorant","League of Legends","Overwatch","Counter-Strike","Halo","God of War","The Last of Us","Red Dead Redemption","Elden Ring","Dark Souls","Skyrim","Fallout","Cyberpunk 2077","The Witcher","Assassin's Creed","Spider-Man","Horizon Zero Dawn","Ghost of Tsushima","Final Fantasy","Kingdom Hearts","Resident Evil","Silent Hill","Rocket League","Fall Guys","Tetris","Pac-Man","Donkey Kong","Sonic","Mega Man","Street Fighter","Mortal Kombat","Tekken","Splatoon","Kirby","Metroid"],
+"Minecraft": ["Creeper","Enderman","Zombie","Skeleton","Spider","Blaze","Ghast","Wither","Ender Dragon","Iron Golem","Villager","Pillager","Witch","Slime","Magma Cube","Shulker","Phantom","Drowned","Guardian","Elder Guardian","Warden","Allay","Frog","Axolotl","Glow Squid","Goat","Diamond Sword","Netherite Armor","Enchanting Table","Brewing Stand","Crafting Table","Furnace","Anvil","Beacon","Redstone","TNT","Piston","Hopper","Chest","Ender Pearl","Elytra","Trident","Crossbow","Shield","Nether Portal","End Portal","Stronghold","Village","Ocean Monument","Woodland Mansion"],
+"Roblox": ["Adopt Me","Brookhaven","Tower of Hell","Murder Mystery","Jailbreak","Blox Fruits","Arsenal","Piggy","Bee Swarm Simulator","Pet Simulator","Royale High","MeepCity","Work at a Pizza Place","Natural Disaster Survival","Theme Park Tycoon","Vehicle Simulator","Phantom Forces","Shindo Life","King Legacy","All Star Tower Defense","YBA","AUT","Doors","Evade","Break In","Flee the Facility","Islands","Wacky Wizards","Demonfall","Grand Piece Online","Project Slayers","Deepwoken","Da Hood","Anime Fighting Simulator","Muscle Legends","Speed Run","Obby Creator","Build a Boat","Lumber Tycoon","Mining Simulator","Treasure Quest","Dungeon Quest","Tower Defense Simulator","Anime Dimensions","World Zero","Bad Business","Counter Blox","Entry Point","SCP Roleplay","Ro-Ghoul"],
+"Pokemon": ["Pikachu","Charizard","Bulbasaur","Squirtle","Eevee","Mewtwo","Mew","Gengar","Snorlax","Dragonite","Gyarados","Alakazam","Machamp","Arcanine","Lapras","Vaporeon","Jolteon","Flareon","Articuno","Zapdos","Moltres","Lugia","Ho-Oh","Rayquaza","Groudon","Kyogre","Dialga","Palkia","Giratina","Lucario","Garchomp","Greninja","Gardevoir","Blaziken","Infernape","Torterra","Empoleon","Darkrai","Arceus","Metagross","Salamence","Tyranitar","Milotic","Absol","Zoroark","Sylveon","Mimikyu","Decidueye","Incineroar","Primarina"],
+"Fortnite": ["Default Skin","Peely","Fishstick","Renegade Raider","Black Knight","Skull Trooper","Ghoul Trooper","Drift","Catalyst","Midas","Meowscles","Kit","Skye","TNTina","Jules","Ocean","Storm","Wolverine","Iron Man","Thor","She-Hulk","Doctor Doom","Mystique","Mandalorian","Master Chief","Kratos","Lara Croft","Neymar Jr","Superman","Batman","Spider-Man","Naruto","Goku","Ariana Grande","Travis Scott","Marshmello","The Rock","LeBron James","Chun-Li","Ryu","Rick Sanchez","Morty","Darth Vader","Indiana Jones","Tilted Towers","Pleasant Park","Salty Springs","Dusty Depot","Loot Lake","Battle Bus"],
+"School Subjects": ["Mathematics","Algebra","Geometry","Calculus","Statistics","Trigonometry","English","Literature","Creative Writing","Grammar","Spelling","Vocabulary","Biology","Chemistry","Physics","Earth Science","Environmental Science","Anatomy","Astronomy","Geology","World History","American History","European History","Ancient History","Geography","Government","Economics","Political Science","Psychology","Sociology","Philosophy","Art","Music","Band","Orchestra","Choir","Drama","Theater","Dance","Physical Education","Health","Computer Science","Programming","Web Design","Robotics","Engineering","Spanish","French","German","Mandarin"],
+"Musical Instruments": ["Piano","Guitar","Violin","Drums","Flute","Trumpet","Saxophone","Clarinet","Cello","Bass Guitar","Ukulele","Banjo","Mandolin","Harp","Accordion","Harmonica","Oboe","Bassoon","French Horn","Trombone","Tuba","Xylophone","Marimba","Vibraphone","Timpani","Snare Drum","Bongo","Conga","Djembe","Tambourine","Triangle","Cymbals","Gong","Sitar","Tabla","Didgeridoo","Bagpipes","Pan Flute","Recorder","Organ","Harpsichord","Synthesizer","Theremin","Kalimba","Steel Drum","Erhu","Koto","Shamisen","Balalaika","Lute"],
+"Space": ["Sun","Mercury","Venus","Earth","Mars","Jupiter","Saturn","Uranus","Neptune","Pluto","Moon","International Space Station","Hubble Telescope","James Webb Telescope","Milky Way","Andromeda","Black Hole","Neutron Star","Supernova","Red Giant","White Dwarf","Pulsar","Quasar","Dark Matter","Dark Energy","Asteroid","Comet","Meteor","Meteorite","Nebula","Galaxy","Constellation","Orbit","Gravity","Light Year","Solar System","Exoplanet","Satellite","Rocket","Space Shuttle","Apollo 11","Mars Rover","Voyager","Pioneer","SpaceX","NASA","Astronaut","Cosmonaut","Spacewalk","Zero Gravity"],
+"Science": ["Atom","Molecule","Cell","DNA","Gene","Chromosome","Protein","Enzyme","Bacteria","Virus","Photosynthesis","Evolution","Gravity","Magnetism","Electricity","Radiation","Nuclear Fission","Nuclear Fusion","Chemical Reaction","Periodic Table","Electron","Proton","Neutron","Quantum","Relativity","Thermodynamics","Kinetic Energy","Potential Energy","Frequency","Wavelength","Ecosystem","Biome","Food Chain","Natural Selection","Mutation","Mitosis","Meiosis","Respiration","Fermentation","Osmosis","Diffusion","Acceleration","Velocity","Force","Mass","Volume","Density","Pressure","Temperature","Hypothesis"],
+"Technology": ["Smartphone","Laptop","Tablet","Desktop Computer","Smartwatch","Headphones","Bluetooth","Wi-Fi","USB","HDMI","Processor","RAM","Hard Drive","SSD","Graphics Card","Monitor","Keyboard","Mouse","Webcam","Microphone","Speaker","Router","Modem","Server","Cloud Computing","Artificial Intelligence","Machine Learning","Virtual Reality","Augmented Reality","Blockchain","Cryptocurrency","Bitcoin","NFT","3D Printer","Drone","Robot","Self-Driving Car","Internet of Things","5G","Fiber Optic","GPS","Satellite","Solar Panel","Electric Vehicle","Quantum Computer","Cybersecurity","Firewall","VPN","Algorithm","Database"],
+"Superheroes": ["Superman","Batman","Spider-Man","Wonder Woman","Iron Man","Captain America","Thor","Hulk","Black Widow","Hawkeye","Black Panther","Doctor Strange","Wolverine","Deadpool","Flash","Aquaman","Green Lantern","Cyborg","Shazam","Supergirl","Batgirl","Robin","Nightwing","Captain Marvel","Scarlet Witch","Vision","Ant-Man","Wasp","Falcon","War Machine","Gamora","Star-Lord","Groot","Rocket Raccoon","Drax","Storm","Cyclops","Jean Grey","Rogue","Beast","Magneto","Professor X","Daredevil","Luke Cage","Jessica Jones","Iron Fist","Punisher","Ghost Rider","Silver Surfer","Spawn"],
+"Villains": ["Joker","Thanos","Darth Vader","Voldemort","Loki","Magneto","Lex Luthor","Green Goblin","Doctor Octopus","Venom","Ultron","Hela","Killmonger","Red Skull","Doctor Doom","Galactus","Apocalypse","Mysterio","Kingpin","Catwoman","Harley Quinn","Bane","Scarecrow","Ra's al Ghul","Deathstroke","Sinestro","Black Adam","Brainiac","Reverse Flash","Zoom","General Zod","Doomsday","Darkseid","Carnage","Sandman","Electro","Vulture","Rhino","Lizard","Sabretooth","Mystique","Juggernaut","Sentinels","Palpatine","Sauron","Pennywise","Freddy Krueger","Jason Voorhees","Hannibal Lecter","Agent Smith"],
+"Mythology": ["Zeus","Poseidon","Hades","Athena","Apollo","Artemis","Ares","Aphrodite","Hermes","Hephaestus","Dionysus","Demeter","Hera","Thor","Odin","Loki","Freya","Fenrir","Valkyrie","Ragnarok","Ra","Anubis","Osiris","Isis","Horus","Bastet","Thoth","Sobek","Amun","Set","Medusa","Minotaur","Cerberus","Hydra","Phoenix","Dragon","Unicorn","Griffin","Pegasus","Chimera","Cyclops","Kraken","Sphinx","Centaur","Siren","Mermaid","Banshee","Werewolf","Vampire","Golem"],
+"Dinosaurs": ["Tyrannosaurus Rex","Triceratops","Velociraptor","Stegosaurus","Brachiosaurus","Diplodocus","Pteranodon","Ankylosaurus","Spinosaurus","Parasaurolophus","Pachycephalosaurus","Allosaurus","Carnotaurus","Iguanodon","Deinonychus","Compsognathus","Brontosaurus","Apatosaurus","Giganotosaurus","Therizinosaurus","Oviraptor","Microraptor","Archaeopteryx","Mosasaurus","Plesiosaurus","Ichthyosaurus","Quetzalcoatlus","Dimorphodon","Styracosaurus","Protoceratops","Gallimimus","Dilophosaurus","Ceratosaurus","Megalosaurus","Baryonyx","Coelophysis","Herrerasaurus","Plateosaurus","Edmontosaurus","Corythosaurus","Lambeosaurus","Maiasaura","Dracorex","Nigersaurus","Amargasaurus","Suchomimus","Albertosaurus","Daspletosaurus","Irritator","Carcharodontosaurus"],
+"Ocean Life": ["Great White Shark","Hammerhead Shark","Whale Shark","Blue Whale","Humpback Whale","Orca","Bottlenose Dolphin","Sea Turtle","Clownfish","Seahorse","Jellyfish","Octopus","Squid","Manta Ray","Stingray","Pufferfish","Swordfish","Marlin","Tuna","Salmon","Barracuda","Moray Eel","Sea Horse","Starfish","Sea Urchin","Sea Cucumber","Coral","Anemone","Lobster","Crab","Shrimp","Oyster","Clam","Mussel","Scallop","Nautilus","Manatee","Dugong","Seal","Sea Lion","Walrus","Sea Otter","Penguin","Albatross","Pelican","Flying Fish","Anglerfish","Blobfish","Giant Isopod","Narwhal"],
+"Birds": ["Eagle","Hawk","Falcon","Owl","Parrot","Macaw","Cockatoo","Parakeet","Robin","Blue Jay","Cardinal","Hummingbird","Woodpecker","Toucan","Pelican","Flamingo","Swan","Goose","Duck","Penguin","Ostrich","Emu","Kiwi","Peacock","Turkey","Chicken","Rooster","Dove","Pigeon","Crow","Raven","Magpie","Sparrow","Finch","Canary","Starling","Mockingbird","Nightingale","Kingfisher","Heron","Crane","Stork","Ibis","Albatross","Puffin","Seagull","Condor","Vulture","Kookaburra","Quetzal"],
+"Desserts": ["Chocolate Cake","Cheesecake","Ice Cream","Brownie","Cookie","Cupcake","Donut","Eclair","Creme Brulee","Tiramisu","Panna Cotta","Mousse","Pudding","Flan","Churro","Macaron","Baklava","Cannoli","Profiterole","Crepe","Waffle","Pancake","Mochi","Gelato","Sorbet","Frozen Yogurt","Milkshake","Sundae","Banana Split","Apple Pie","Pumpkin Pie","Pecan Pie","Key Lime Pie","Lemon Meringue","Tart","Strudel","Biscotti","Shortcake","Pound Cake","Red Velvet Cake","Carrot Cake","German Chocolate Cake","Angel Food Cake","Bundt Cake","Tres Leches","Pavlova","Bread Pudding","Rice Pudding","Souffle","Cotton Candy"],
+"Candy": ["M&Ms","Skittles","Snickers","Twix","Kit Kat","Reese's","Hershey's","Milky Way","3 Musketeers","Butterfinger","Baby Ruth","Twizzlers","Swedish Fish","Sour Patch Kids","Jolly Rancher","Starburst","Life Savers","Nerds","Smarties","Tootsie Roll","Laffy Taffy","Airheads","Ring Pop","Push Pop","Fun Dip","Pixy Stix","Warheads","Atomic Fireball","Gobstopper","Candy Corn","Peeps","Jelly Beans","Gummy Bears","Gummy Worms","Haribo","Trolli","Swedish Berries","Hot Tamales","Mike and Ike","Good and Plenty","Whoppers","Milk Duds","Junior Mints","Peppermint Patty","Almond Joy","Mounds","100 Grand","Charleston Chew","Payday","Heath Bar"],
+"Restaurants": ["McDonald's","Olive Garden","Red Lobster","Applebee's","Chili's","TGI Friday's","Outback Steakhouse","Cracker Barrel","Denny's","IHOP","Waffle House","Cheesecake Factory","P.F. Chang's","Benihana","Ruth's Chris","Morton's","Capital Grille","Nobu","Gordon Ramsay","Texas Roadhouse","LongHorn Steakhouse","Golden Corral","Sizzler","Bob Evans","Perkins","Hooters","Buffalo Wild Wings","Dave and Buster's","Topgolf","Benihana","Shake Shack","Five Guys","In-N-Out","Whataburger","Culver's","Wingstop","Raising Cane's","Nando's","Wagamama","Panda Express","Chipotle","Qdoba","Moe's","Baja Fresh","El Pollo Loco","Sweetgreen","Cava","Blaze Pizza","MOD Pizza","Pieology"],
+"Streaming Services": ["Netflix","YouTube","Disney+","Hulu","Amazon Prime Video","HBO Max","Apple TV+","Peacock","Paramount+","Crunchyroll","ESPN+","Discovery+","Tubi","Pluto TV","Roku Channel","Freevee","BritBox","Shudder","MUBI","Criterion Channel","Funimation","VRV","Curiosity Stream","MasterClass","Skillshare","Twitch","Kick","Facebook Watch","Vimeo","Dailymotion","Spotify","Apple Music","YouTube Music","Tidal","Deezer","SoundCloud","Pandora","iHeartRadio","Amazon Music","Audible"],
+"Social Media": ["Instagram","TikTok","YouTube","Facebook","Twitter","Snapchat","Reddit","Pinterest","LinkedIn","Discord","WhatsApp","Telegram","Signal","Messenger","WeChat","Line","KakaoTalk","Viber","Tumblr","Flickr","BeReal","Mastodon","Threads","Bluesky","Clubhouse","Quora","Medium","Substack","Patreon","Ko-fi","Twitch","Kick","Omegle","Chatroulette","Meetup","Nextdoor","Yelp","Foursquare","Strava","Goodreads"],
+"Memes": ["Doge","Grumpy Cat","Distracted Boyfriend","Drake Hotline","Surprised Pikachu","This is Fine","Stonks","Woman Yelling at Cat","Change My Mind","One Does Not Simply","Expanding Brain","Is This a Pigeon","Galaxy Brain","Roll Safe","Success Kid","Bad Luck Brian","Hide the Pain Harold","Pepe the Frog","Wojak","Chad","NPC","Giga Chad","Rickroll","Nyan Cat","Keyboard Cat","Harambe","Baby Yoda","Bernie Sanders Mittens","That's What She Said","Yeet","Bruh","No Cap","Sus","Ratio","L and W","Based","Cope","Slay","It's Giving","Understood the Assignment","Rent Free","Main Character","Touch Grass","Caught in 4K","Down Bad","Living Rent Free","Tell Me Without Telling Me","POV","Vibe Check","Sheesh"],
+"Internet Culture": ["Meme","Viral Video","Hashtag","Influencer","Content Creator","Streamer","Podcast","Blog","Vlog","Clickbait","Algorithm","Going Viral","Cancel Culture","Stan","Simp","Ratio","Based","Cringe","Wholesome","Cursed","Blursed","ASMR","Unboxing","Reaction Video","Prank Video","Challenge Video","Mukbang","Speedrun","Esports","Cosplay","Fan Fiction","Fan Art","Ship","Canon","Headcanon","Spoiler","Easter Egg","Glitch","Bug","Nerf","Buff","Meta","AFK","GG","Noob","Pro Gamer","Lag","Ping","FPS","Pixel Art"],
+"YouTubers": ["MrBeast","PewDiePie","T-Series","Cocomelon","Markiplier","Jacksepticeye","DanTDM","Dream","Technoblade","TommyInnit","KSI","Logan Paul","Jake Paul","David Dobrik","Emma Chamberlain","Jenna Marbles","Smosh","Dude Perfect","Ninja","Pokimane","Valkyrae","Sykkuno","Corpse Husband","CoryxKenshin","SSSniperwolf","Lilly Singh","Casey Neistat","MKBHD","Linus Tech Tips","Veritasium","Vsauce","Kurzgesagt","SmarterEveryDay","Brave Wilderness","National Geographic","Gordon Ramsay","Babish","Good Mythical Morning","Sidemen","Nelk Boys","Airrack","Ryan Trahan","Unspeakable","Preston","Lazarbeam","LazarBeam","Muselk","Typical Gamer","SypherPK","Tfue"],
+"TikTok Trends": ["Renegade","Say So Dance","Savage Love","Blinding Lights Challenge","Buss It","Silhouette Challenge","Wipe It Down","Hit or Miss","Old Town Road","Vogue Challenge","Flip the Switch","Plank Challenge","Tortilla Slap","Corn Song","Pink Sauce","Devious Lick","Cheese Pull","Cloud Bread","Whipped Coffee","Dalgona Coffee","Baked Feta Pasta","Nature's Cereal","Pasta Chips","Salmon Rice Bowl","Frog Bread","Jello Fruit","Butter Board","Girl Dinner","Lazy Girl Job","Quiet Luxury","Clean Girl Aesthetic","Dark Academia","Cottagecore","Coastal Grandmother","Mob Wife Aesthetic","Quiet Quitting","Soft Life","Roman Empire","Rizz","Delulu","Slay","Ate and Left No Crumbs","Main Character Energy","Hot Girl Walk","That Girl","Get Ready With Me","Day in My Life","What I Eat in a Day","Outfit of the Day","Haul"],
+"Board Games": ["Chess","Checkers","Monopoly","Scrabble","Risk","Clue","Life","Sorry","Battleship","Connect Four","Jenga","Operation","Trivial Pursuit","Pictionary","Charades","Taboo","Cranium","Apples to Apples","Cards Against Humanity","Codenames","Ticket to Ride","Catan","Pandemic","Azul","Wingspan","Splendor","Dominion","Carcassonne","7 Wonders","King of Tokyo","Betrayal at House on the Hill","Mysterium","Dixit","Sheriff of Nottingham","Coup","Love Letter","The Resistance","Werewolf","Mafia","Secret Hitler","Exploding Kittens","Unstable Unicorns","Uno","Phase 10","Skip-Bo","Mancala","Backgammon","Go","Othello","Stratego"],
+"Books": ["Harry Potter","Lord of the Rings","The Hobbit","Hunger Games","Divergent","Maze Runner","Percy Jackson","Twilight","Narnia","Game of Thrones","Dune","1984","Brave New World","Fahrenheit 451","To Kill a Mockingbird","The Great Gatsby","Pride and Prejudice","Jane Eyre","Wuthering Heights","Little Women","The Catcher in the Rye","Of Mice and Men","Animal Farm","Lord of the Flies","The Outsiders","Diary of a Wimpy Kid","Captain Underpants","Goosebumps","Magic Tree House","Hardy Boys","Nancy Drew","Sherlock Holmes","Agatha Christie","Stephen King","The Shining","It","Dracula","Frankenstein","Dr. Jekyll and Mr. Hyde","The Odyssey","Moby Dick","Don Quixote","War and Peace","Crime and Punishment","The Alchemist","The Kite Runner","Gone Girl","Da Vinci Code","Jurassic Park","Ready Player One"],
+"Fantasy": ["Dragon","Unicorn","Phoenix","Griffin","Fairy","Elf","Dwarf","Orc","Goblin","Troll","Wizard","Witch","Sorcerer","Warlock","Knight","Paladin","Ranger","Rogue","Bard","Cleric","Druid","Necromancer","Enchantress","Alchemist","Shapeshifter","Werewolf","Vampire","Mermaid","Centaur","Minotaur","Basilisk","Hydra","Kraken","Chimera","Manticore","Wyvern","Gargoyle","Golem","Treant","Sprite","Pixie","Nymph","Imp","Demon","Angel","Seraph","Djinn","Elemental","Lich","Banshee"],
+"Magic": ["Wand","Staff","Spellbook","Potion","Crystal Ball","Cauldron","Amulet","Talisman","Enchantment","Incantation","Fireball","Lightning Bolt","Ice Storm","Teleportation","Invisibility","Levitation","Shapeshifting","Mind Reading","Time Travel","Healing","Resurrection","Summoning","Banishing","Illusion","Curse","Hex","Blessing","Ward","Shield","Portal","Rune","Sigil","Familiar","Apprentice","Archmage","Alchemy","Transmutation","Divination","Conjuration","Evocation","Abjuration","Necromancy","Enchanting","Brewing","Ritual","Circle","Grimoire","Scroll","Mana","Arcane Energy"],
+"Weapons (Fictional)": ["Lightsaber","Excalibur","Mjolnir","Infinity Gauntlet","Master Sword","Buster Sword","Keyblade","Trident of Poseidon","Vorpal Sword","Sting","Glamdring","Anduril","Gunblade","Energy Sword","Portal Gun","Gravity Gun","BFG 9000","Diamond Sword","Blades of Chaos","Leviathan Axe","Hidden Blade","Wand of Destiny","Staff of Gandalf","Green Lantern Ring","Bat-a-rang","Captain America Shield","Web Shooters","Iron Man Suit","Power Ring","Lasso of Truth","Bracelets of Submission","Kryptonite","Adamantium Claws","Proton Pack","Ghostbusters Trap","Pokeball","Z-Saber","Mega Buster","Ratchet Wrench","Clank","Plasma Cutter","Pip-Boy","Crowbar","Gravity Hammer","Energy Bow","Phaser","Sonic Screwdriver","Warp Pipe","Fire Flower","Star Power"],
+"Transportation": ["Car","Bus","Train","Airplane","Helicopter","Bicycle","Motorcycle","Scooter","Skateboard","Roller Skates","Subway","Tram","Trolley","Ferry","Cruise Ship","Yacht","Sailboat","Canoe","Kayak","Jet Ski","Hovercraft","Hot Air Balloon","Blimp","Glider","Hang Glider","Paraglider","Parachute","Segway","Electric Scooter","Rickshaw","Tuk Tuk","Cable Car","Gondola","Monorail","Maglev","Bullet Train","Double Decker Bus","Limousine","Ambulance","Fire Truck","Police Car","Taxi","Uber","Pickup Truck","Semi Truck","RV","Camper Van","Snowmobile","ATV","Horse and Carriage"],
+"Weather": ["Sunny","Cloudy","Rainy","Snowy","Windy","Foggy","Misty","Hazy","Stormy","Thunder","Lightning","Hail","Sleet","Drizzle","Downpour","Blizzard","Hurricane","Tornado","Typhoon","Cyclone","Monsoon","Tsunami","Earthquake","Flood","Drought","Heat Wave","Cold Snap","Frost","Ice Storm","Rainbow","Aurora Borealis","Sunset","Sunrise","Overcast","Partly Cloudy","Clear Sky","Breeze","Gust","Gale","Squall","Dew","Humidity","Barometric Pressure","Wind Chill","Heat Index","UV Index","Pollen","Smog","Acid Rain","El Nino"],
+"Nature": ["Mountain","Valley","River","Lake","Ocean","Waterfall","Forest","Jungle","Desert","Tundra","Glacier","Volcano","Canyon","Cave","Island","Peninsula","Archipelago","Reef","Marsh","Swamp","Meadow","Prairie","Steppe","Savanna","Rainforest","Mangrove","Delta","Fjord","Plateau","Mesa","Butte","Cliff","Beach","Dune","Oasis","Geyser","Hot Spring","Tide Pool","Lagoon","Estuary","Brook","Creek","Stream","Pond","Reservoir","Dam","Gorge","Ravine","Bluff","Ridge"],
+"Architecture": ["Skyscraper","Cathedral","Castle","Palace","Temple","Mosque","Pagoda","Pyramid","Colosseum","Amphitheater","Aqueduct","Bridge","Lighthouse","Windmill","Barn","Cottage","Mansion","Villa","Bungalow","Penthouse","Igloo","Tipi","Yurt","Treehouse","Houseboat","Log Cabin","Farmhouse","Townhouse","Duplex","Apartment","Condo","Loft","Studio","Warehouse","Factory","Skywalk","Observation Deck","Clock Tower","Bell Tower","Minaret","Dome","Arch","Column","Pillar","Buttress","Gargoyle","Stained Glass","Drawbridge","Moat","Turret"],
+"Fruits": ["Apple","Banana","Orange","Strawberry","Blueberry","Raspberry","Blackberry","Grape","Watermelon","Cantaloupe","Honeydew","Pineapple","Mango","Papaya","Coconut","Kiwi","Peach","Plum","Cherry","Apricot","Nectarine","Pear","Pomegranate","Fig","Date","Lemon","Lime","Grapefruit","Tangerine","Clementine","Lychee","Dragon Fruit","Passion Fruit","Star Fruit","Guava","Persimmon","Kumquat","Cranberry","Gooseberry","Mulberry","Jackfruit","Durian","Rambutan","Mangosteen","Soursop","Plantain","Quince","Boysenberry","Acai","Cactus Pear"],
+"Vegetables": ["Carrot","Broccoli","Cauliflower","Spinach","Kale","Lettuce","Cabbage","Celery","Cucumber","Tomato","Potato","Sweet Potato","Onion","Garlic","Ginger","Pepper","Jalapeño","Zucchini","Eggplant","Squash","Pumpkin","Corn","Peas","Green Beans","Asparagus","Artichoke","Beet","Radish","Turnip","Parsnip","Leek","Mushroom","Brussels Sprouts","Bok Choy","Arugula","Watercress","Endive","Radicchio","Fennel","Okra","Bamboo Shoots","Bean Sprouts","Jicama","Taro","Yam","Cassava","Rutabaga","Kohlrabi","Chives","Shallot"],
+"Drinks": ["Water","Coffee","Tea","Orange Juice","Apple Juice","Lemonade","Iced Tea","Hot Chocolate","Milk","Smoothie","Milkshake","Soda","Cola","Root Beer","Ginger Ale","Sprite","Lemon-Lime Soda","Energy Drink","Red Bull","Monster","Gatorade","Coconut Water","Kombucha","Matcha","Chai","Espresso","Cappuccino","Latte","Americano","Mocha","Macchiato","Frappuccino","Bubble Tea","Horchata","Lassi","Agua Fresca","Punch","Cider","Eggnog","Arnold Palmer","Shirley Temple","Virgin Mojito","Sparkling Water","Tonic Water","Club Soda","Mineral Water","Cranberry Juice","Grape Juice","Pineapple Juice","Tomato Juice"],
+"Colors": ["Red","Blue","Green","Yellow","Orange","Purple","Pink","Black","White","Gray","Brown","Beige","Tan","Cream","Ivory","Gold","Silver","Bronze","Copper","Turquoise","Teal","Cyan","Aqua","Navy","Royal Blue","Sky Blue","Baby Blue","Indigo","Violet","Lavender","Magenta","Fuchsia","Rose","Coral","Salmon","Peach","Burgundy","Maroon","Crimson","Scarlet","Ruby","Emerald","Jade","Olive","Lime","Mint","Chartreuse","Forest Green","Khaki","Mauve"],
+"Clothing": ["T-Shirt","Jeans","Dress","Skirt","Shorts","Pants","Jacket","Coat","Sweater","Hoodie","Blouse","Button-Up Shirt","Polo","Tank Top","Vest","Suit","Tuxedo","Blazer","Cardigan","Sweatpants","Leggings","Yoga Pants","Joggers","Cargo Pants","Overalls","Jumpsuit","Romper","Kimono","Robe","Pajamas","Underwear","Socks","Stockings","Scarf","Gloves","Mittens","Hat","Beanie","Cap","Beret","Fedora","Cowboy Hat","Tie","Bow Tie","Belt","Suspenders","Swimsuit","Bikini","Wetsuit","Raincoat"],
+"Shoes": ["Sneakers","Running Shoes","Basketball Shoes","Boots","Ankle Boots","Chelsea Boots","Combat Boots","Cowboy Boots","Rain Boots","Snow Boots","Hiking Boots","Sandals","Flip Flops","Slides","Loafers","Oxford Shoes","Derby Shoes","Brogues","Monk Straps","Dress Shoes","High Heels","Stilettos","Wedges","Platform Shoes","Pumps","Flats","Ballet Flats","Moccasins","Espadrilles","Boat Shoes","Canvas Shoes","Slip-Ons","Clogs","Mules","Crocs","Converse","Vans","Air Jordans","Air Force 1s","Yeezy","New Balance","Timberlands","Doc Martens","UGGs","Birkenstock","Skechers","Nike Dunks","Adidas Superstars","Puma Suede","Reebok Classic"],
+"Accessories": ["Watch","Bracelet","Necklace","Ring","Earrings","Sunglasses","Glasses","Handbag","Purse","Wallet","Backpack","Tote Bag","Clutch","Crossbody Bag","Fanny Pack","Belt","Tie","Bow Tie","Scarf","Shawl","Hat","Beanie","Headband","Hair Clip","Scrunchie","Bandana","Choker","Pendant","Brooch","Cufflinks","Tie Pin","Lapel Pin","Keychain","Phone Case","AirPods","Umbrella","Gloves","Mittens","Wristband","Anklet","Tiara","Crown","Visor","Lanyard","Badge","Name Tag","Pocket Square","Suspenders","Monocle","Lorgnette"],
+"Cosmetics": ["Lipstick","Lip Gloss","Lip Liner","Foundation","Concealer","Powder","Blush","Bronzer","Highlighter","Contour","Eyeshadow","Eyeliner","Mascara","False Lashes","Eyebrow Pencil","Primer","Setting Spray","BB Cream","CC Cream","Tinted Moisturizer","Lip Balm","Lip Stain","Lip Plumper","Nail Polish","Gel Nails","Acrylic Nails","Press-On Nails","Perfume","Cologne","Body Spray","Deodorant","Moisturizer","Sunscreen","Serum","Toner","Cleanser","Face Mask","Eye Cream","Body Lotion","Hand Cream","Hair Spray","Dry Shampoo","Conditioner","Hair Oil","Hair Gel","Mousse","Wax","Pomade","Face Mist","Exfoliator"],
+"Furniture": ["Sofa","Couch","Loveseat","Armchair","Recliner","Ottoman","Coffee Table","End Table","Dining Table","Desk","Bookshelf","Wardrobe","Dresser","Nightstand","Bed","Bunk Bed","Crib","Futon","Bean Bag","Hammock","Rocking Chair","Bar Stool","Bench","Cabinet","Hutch","Buffet","Sideboard","TV Stand","Entertainment Center","Vanity","Mirror","Lamp","Chandelier","Rug","Carpet","Curtain","Blinds","Shelving Unit","Filing Cabinet","Coat Rack","Shoe Rack","Kitchen Island","Pantry","China Cabinet","Grandfather Clock","Piano Bench","Window Seat","Daybed","Canopy Bed","Murphy Bed"],
+"Kitchen Items": ["Knife","Cutting Board","Frying Pan","Saucepan","Stock Pot","Wok","Baking Sheet","Mixing Bowl","Whisk","Spatula","Ladle","Tongs","Peeler","Grater","Colander","Strainer","Rolling Pin","Measuring Cup","Measuring Spoon","Blender","Food Processor","Stand Mixer","Toaster","Microwave","Oven","Stove","Dishwasher","Refrigerator","Freezer","Coffee Maker","Kettle","Slow Cooker","Instant Pot","Air Fryer","Waffle Iron","Griddle","Mortar and Pestle","Garlic Press","Can Opener","Corkscrew","Ice Cream Scoop","Pizza Cutter","Meat Thermometer","Timer","Apron","Oven Mitt","Dish Towel","Sponge","Dish Rack","Trash Can"],
+"Flowers": ["Rose","Tulip","Sunflower","Daisy","Lily","Orchid","Carnation","Chrysanthemum","Peony","Hydrangea","Lavender","Jasmine","Hibiscus","Marigold","Dahlia","Iris","Daffodil","Violet","Pansy","Petunia","Magnolia","Cherry Blossom","Lotus","Water Lily","Gardenia","Camellia","Azalea","Rhododendron","Wisteria","Bougainvillea","Plumeria","Frangipani","Bird of Paradise","Protea","Amaryllis","Freesia","Anemone","Ranunculus","Snapdragon","Zinnia","Aster","Cosmos","Black-Eyed Susan","Coneflower","Foxglove","Delphinium","Larkspur","Sweet Pea","Poppy","Bluebell"],
+"Trees": ["Oak","Maple","Pine","Birch","Willow","Elm","Cedar","Redwood","Sequoia","Palm","Coconut Palm","Baobab","Banyan","Cypress","Magnolia","Dogwood","Cherry Blossom","Apple Tree","Orange Tree","Lemon Tree","Olive Tree","Fig Tree","Walnut","Pecan","Chestnut","Hickory","Ash","Beech","Poplar","Aspen","Spruce","Fir","Hemlock","Juniper","Yew","Holly","Eucalyptus","Acacia","Mahogany","Teak","Bamboo","Joshua Tree","Bonsai","Mangrove","Sycamore","Cottonwood","Mesquite","Ironwood","Rubber Tree","Dragon Blood Tree"],
+"Insects": ["Butterfly","Moth","Bee","Wasp","Hornet","Ant","Termite","Beetle","Ladybug","Firefly","Dragonfly","Damselfly","Grasshopper","Cricket","Cicada","Praying Mantis","Cockroach","Flea","Tick","Mosquito","Fly","Fruit Fly","Horsefly","Caterpillar","Silkworm","Centipede","Millipede","Scorpion","Spider","Tarantula","Black Widow","Daddy Long Legs","Earwig","Silverfish","Pill Bug","Stink Bug","Water Bug","Walking Stick","Leaf Bug","Dung Beetle","Scarab","Weevil","Aphid","Locust","Mayfly","Louse","Mite","Chigger","Fire Ant","Carpenter Ant"],
+"Gems & Minerals": ["Diamond","Ruby","Sapphire","Emerald","Amethyst","Topaz","Opal","Pearl","Turquoise","Garnet","Aquamarine","Peridot","Tanzanite","Alexandrite","Moonstone","Sunstone","Labradorite","Lapis Lazuli","Malachite","Jade","Onyx","Obsidian","Tiger's Eye","Rose Quartz","Citrine","Smoky Quartz","Amber","Coral","Jasper","Agate","Carnelian","Bloodstone","Aventurine","Fluorite","Pyrite","Hematite","Tourmaline","Zircon","Spinel","Kunzite","Iolite","Chrysoprase","Chalcedony","Rhodonite","Sodalite","Kyanite","Prehnite","Moldavite","Sugilite","Charoite"],
+"Musical Genres": ["Pop","Rock","Hip Hop","R&B","Country","Jazz","Blues","Classical","Electronic","Dance","Reggae","Ska","Punk","Metal","Indie","Alternative","Folk","Soul","Funk","Disco","House","Techno","Dubstep","Trap","Lo-Fi","Ambient","New Age","Gospel","Latin","Salsa","Reggaeton","K-Pop","J-Pop","Afrobeats","Bossa Nova","Flamenco","Bluegrass","Grunge","Emo","Screamo","Hardcore","Prog Rock","Psychedelic","Garage Rock","Surf Rock","Shoegaze","Dream Pop","Synthwave","Vaporwave","Phonk"],
+"Dances": ["Waltz","Tango","Salsa","Cha-Cha","Foxtrot","Quickstep","Jive","Samba","Rumba","Paso Doble","Viennese Waltz","Merengue","Bachata","Cumbia","Reggaeton Dance","Hip Hop Dance","Breakdancing","Popping","Locking","Krumping","Tutting","Waacking","Voguing","Ballet","Tap Dance","Jazz Dance","Contemporary","Modern Dance","Lyrical","Acro Dance","Irish Step Dance","Flamenco","Belly Dance","Bollywood Dance","Bhangra","Line Dance","Square Dance","Swing","Charleston","Twist","Macarena","Electric Slide","Cupid Shuffle","Dougie","Nae Nae","Floss","Renegade","Moonwalk","Robot","Worm"],
+"Hobbies": ["Reading","Writing","Drawing","Painting","Photography","Cooking","Baking","Gardening","Hiking","Camping","Fishing","Hunting","Bird Watching","Knitting","Crocheting","Sewing","Quilting","Origami","Pottery","Woodworking","Metalworking","Jewelry Making","Candle Making","Soap Making","Scrapbooking","Calligraphy","Yoga","Meditation","Running","Swimming","Cycling","Rock Climbing","Surfing","Skateboarding","Roller Skating","Dancing","Singing","Playing Music","Collecting Stamps","Collecting Coins","Model Building","Puzzles","Board Games","Video Games","Astronomy","Geocaching","Kayaking","Sailing","Archery","Fencing"],
+"Emotions": ["Happy","Sad","Angry","Scared","Surprised","Disgusted","Excited","Nervous","Anxious","Calm","Peaceful","Content","Grateful","Proud","Confident","Embarrassed","Ashamed","Guilty","Jealous","Envious","Lonely","Bored","Frustrated","Confused","Curious","Amazed","Hopeful","Nostalgic","Melancholy","Overwhelmed","Relieved","Amused","Delighted","Ecstatic","Euphoric","Giddy","Blissful","Serene","Tender","Compassionate","Sympathetic","Empathetic","Resentful","Bitter","Contemptuous","Indifferent","Apathetic","Restless","Determined","Inspired"],
+"Mythical Creatures": ["Dragon","Unicorn","Phoenix","Griffin","Pegasus","Centaur","Minotaur","Medusa","Cerberus","Hydra","Chimera","Sphinx","Kraken","Leviathan","Basilisk","Cockatrice","Manticore","Wyvern","Thunderbird","Roc","Gargoyle","Golem","Treant","Sprite","Pixie","Fairy","Elf","Dwarf","Gnome","Troll","Ogre","Giant","Cyclops","Siren","Mermaid","Merman","Selkie","Kelpie","Banshee","Wraith","Ghoul","Lich","Vampire","Werewolf","Yeti","Bigfoot","Chupacabra","Mothman","Jackalope","Wendigo"],
+"Halloween": ["Ghost","Witch","Vampire","Werewolf","Zombie","Mummy","Skeleton","Jack-o-Lantern","Haunted House","Black Cat","Bat","Spider","Spider Web","Cauldron","Broomstick","Candy Corn","Trick or Treat","Costume","Mask","Cape","Fangs","Tombstone","Graveyard","Full Moon","Scarecrow","Frankenstein","Dracula","Grim Reaper","Monster","Goblin","Ghoul","Poltergeist","Demon","Devil","Angel","Pirate","Princess","Superhero","Clown","Alien","Robot","Dinosaur Costume","Pumpkin Patch","Apple Bobbing","Hayride","Corn Maze","Fog Machine","Strobe Light","Fake Blood","Horror Movie"],
+"Christmas": ["Santa Claus","Reindeer","Rudolph","Snowman","Christmas Tree","Ornament","Star","Angel","Wreath","Mistletoe","Holly","Candy Cane","Gingerbread Man","Gingerbread House","Fruitcake","Eggnog","Hot Cocoa","Stocking","Fireplace","Chimney","Presents","Gift Wrap","Ribbon","Bow","Sleigh","North Pole","Elf","Workshop","Nutcracker","Poinsettia","Snowflake","Ice Skating","Caroling","Jingle Bells","Silent Night","Frosty","Scrooge","Tiny Tim","Advent Calendar","Christmas Card","Secret Santa","White Elephant","Ugly Sweater","Christmas Lights","Tinsel","Garland","Nativity Scene","Three Wise Men","Yule Log","Boxing Day"],
+"Toys": ["LEGO","Barbie","Hot Wheels","Nerf Gun","Play-Doh","Teddy Bear","Action Figure","Doll","Dollhouse","Train Set","Remote Control Car","Yo-Yo","Frisbee","Jump Rope","Hula Hoop","Slinky","Rubik's Cube","Etch A Sketch","Mr. Potato Head","Silly Putty","Lincoln Logs","Tinker Toys","K'NEX","Magna-Tiles","Playmobil","Transformers","G.I. Joe","My Little Pony","Care Bears","Cabbage Patch Kids","Beanie Babies","Furby","Tamagotchi","Game Boy","Nintendo Switch","PlayStation","Xbox","Board Game","Card Game","Puzzle","Kite","Water Gun","Bubble Wand","Pogo Stick","Skateboard","Roller Blades","Scooter","Trampoline","Swing Set","Sandbox"],
+"Camping": ["Tent","Sleeping Bag","Campfire","Marshmallow","S'mores","Flashlight","Lantern","Compass","Map","Hiking Boots","Backpack","Water Bottle","Canteen","Fishing Rod","Tackle Box","Pocket Knife","Multi-Tool","First Aid Kit","Bug Spray","Sunscreen","Cooler","Camp Chair","Hammock","Binoculars","Camera","Trail Mix","Granola Bar","Jerky","Firewood","Kindling","Matches","Lighter","Firestarter","Cast Iron Skillet","Dutch Oven","Camp Stove","Thermos","Headlamp","Walking Stick","Trekking Poles","Rain Jacket","Poncho","Tarp","Rope","Carabiner","Bear Spray","Whistle","Signal Mirror","Emergency Blanket","Star Guide"],
+"Beach": ["Sand","Ocean","Waves","Surfboard","Boogie Board","Beach Ball","Sandcastle","Seashell","Starfish","Crab","Jellyfish","Sunscreen","Sunglasses","Beach Towel","Beach Umbrella","Beach Chair","Cooler","Flip Flops","Bikini","Swim Trunks","Snorkel","Goggles","Fins","Life Jacket","Lifeguard","Pier","Boardwalk","Ice Cream","Popsicle","Shaved Ice","Beach Bonfire","Sunset","Sunrise","Driftwood","Sea Glass","Tide Pool","Lighthouse","Sailboat","Jet Ski","Kayak","Paddleboard","Volleyball Net","Frisbee","Kite","Metal Detector","Sand Dollar","Pelican","Seagull","Hermit Crab","Coral"],
+"Circus": ["Clown","Acrobat","Trapeze","Tightrope","Juggler","Ringmaster","Lion Tamer","Contortionist","Strongman","Magician","Unicycle","Stilts","Cannon","Fire Eater","Sword Swallower","Elephant","Tiger","Seal","Monkey","Poodle","Big Top","Tent","Ring","Spotlight","Popcorn","Cotton Candy","Peanuts","Balloon Animal","Face Paint","Costume","Sequins","Top Hat","Red Nose","Oversized Shoes","Tiny Car","Trampoline","Net","Hoop","Ribbon","Whip","Drum Roll","Fanfare","Parade","Wagon","Carousel","Ferris Wheel","Funhouse","Mirror Maze","Sideshow","Ticket Booth"],
+"Pirates": ["Pirate Ship","Jolly Roger","Treasure Chest","Gold Coins","Treasure Map","X Marks the Spot","Compass","Spyglass","Sword","Cutlass","Cannon","Cannonball","Anchor","Plank","Eye Patch","Peg Leg","Hook Hand","Parrot","Bandana","Tricorn Hat","Skull and Crossbones","Rum","Barrel","Crow's Nest","Mast","Sail","Rudder","Porthole","Gangplank","Buried Treasure","Desert Island","Shipwreck","Kraken","Sea Monster","Mermaid","Marooned","Mutiny","Captain","First Mate","Quartermaster","Boatswain","Navigator","Lookout","Deckhand","Privateer","Buccaneer","Corsair","Scallywag","Swashbuckler","Davy Jones"],
+"Space Exploration": ["Rocket","Space Shuttle","Space Station","Satellite","Telescope","Astronaut","Spacesuit","Helmet","Oxygen Tank","Mission Control","Launch Pad","Countdown","Liftoff","Orbit","Docking","Spacewalk","Moon Landing","Lunar Module","Mars Rover","Probe","Flyby","Gravity Assist","Solar Panel","Communication Dish","Heat Shield","Parachute","Splashdown","Reentry","Capsule","Booster","Payload","Cargo Bay","Airlock","Centrifuge","Zero Gravity","Microgravity","Dehydrated Food","Tang","Velcro","Space Pen","Star Chart","Navigation","Trajectory","Propulsion","Thruster","Fuel Cell","Ion Drive","Warp Drive","Wormhole","Cryosleep"],
+"Fairy Tales": ["Cinderella","Snow White","Sleeping Beauty","Rapunzel","Little Red Riding Hood","Hansel and Gretel","Jack and the Beanstalk","Three Little Pigs","Goldilocks","Beauty and the Beast","The Little Mermaid","Pinocchio","Rumpelstiltskin","The Frog Prince","Puss in Boots","The Ugly Duckling","Thumbelina","The Princess and the Pea","The Emperor's New Clothes","The Boy Who Cried Wolf","Ali Baba","Aladdin","Snow Queen","Nutcracker","Gingerbread Man","Three Billy Goats Gruff","Little Match Girl","Brave Tin Soldier","Wild Swans","Twelve Dancing Princesses","Pied Piper","Tom Thumb","Bluebeard","Donkey Skin","King Midas","Pandora's Box","Magic Carpet","Glass Slipper","Poison Apple","Magic Mirror","Fairy Godmother","Wicked Witch","Evil Queen","Big Bad Wolf","Golden Egg","Magic Beans","Enchanted Forest","Crystal Castle","Cursed Spindle","Happily Ever After"],
+"Zodiac": ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces","Horoscope","Birth Chart","Rising Sign","Moon Sign","Mercury Retrograde","Solar Return","Lunar Eclipse","Solar Eclipse","Full Moon","New Moon","Constellation","Star Sign","Element Fire","Element Water","Element Earth","Element Air","Cardinal Sign","Fixed Sign","Mutable Sign","Ascendant","Descendant","Midheaven","North Node","South Node","Venus Return","Mars Return","Jupiter Return","Saturn Return","Natal Chart","Transit","Aspect","Conjunction","Opposition","Trine","Square","Sextile","Compatibility","Cusp"],
+"Ancient Egypt": ["Pyramid","Sphinx","Pharaoh","Mummy","Sarcophagus","Hieroglyphics","Papyrus","Nile River","Obelisk","Scarab","Ankh","Eye of Horus","Cleopatra","Tutankhamun","Ramses","Nefertiti","Ra","Anubis","Osiris","Isis","Horus","Thoth","Bastet","Sobek","Set","Amun","Temple","Tomb","Valley of Kings","Rosetta Stone","Cartouche","Canopic Jar","Book of the Dead","Afterlife","Embalming","Linen Wrapping","Gold Mask","Chariot","Sandstone","Limestone","Reed Boat","Irrigation","Agriculture","Astronomy","Mathematics","Calendar","Dynasty","Kingdom","Slavery","Alexandria"],
+"Wild West": ["Cowboy","Sheriff","Outlaw","Bandit","Gunslinger","Saloon","Horse","Saddle","Lasso","Revolver","Rifle","Shotgun","Dynamite","Gold Rush","Mining","Prospector","Stagecoach","Wagon Train","Covered Wagon","Railroad","Steam Train","Tumbleweeds","Cactus","Desert","Canyon","Mesa","Butte","Wanted Poster","Bounty Hunter","Marshal","Deputy","Jail","Gallows","Duel","Showdown","Rodeo","Bull Riding","Bronco","Cattle Drive","Ranch","Homestead","Frontier","Pioneer","Settler","Native American","Buffalo","Bison","Spur","Chaps","Ten-Gallon Hat"],
+"Cooking Methods": ["Baking","Roasting","Grilling","Broiling","Frying","Deep Frying","Sautéing","Stir Frying","Boiling","Simmering","Poaching","Steaming","Braising","Stewing","Smoking","Barbecuing","Blanching","Caramelizing","Deglazing","Flambéing","Marinating","Brining","Pickling","Fermenting","Curing","Drying","Dehydrating","Freeze Drying","Sous Vide","Pressure Cooking","Slow Cooking","Microwaving","Toasting","Charring","Searing","Glazing","Basting","Tempering","Folding","Kneading","Whisking","Beating","Creaming","Pureeing","Julienning","Dicing","Mincing","Chiffonade","Zesting","Reducing"],
+"Dog Breeds": ["Labrador","Golden Retriever","German Shepherd","Bulldog","Poodle","Beagle","Rottweiler","Dachshund","Corgi","Husky","Boxer","Great Dane","Doberman","Dalmatian","Chihuahua","Shih Tzu","Pomeranian","Yorkshire Terrier","Pug","Maltese","Cocker Spaniel","Border Collie","Australian Shepherd","Pit Bull","Akita","Shiba Inu","Chow Chow","Bernese Mountain Dog","Saint Bernard","Newfoundland","Greyhound","Whippet","Weimaraner","Vizsla","Pointer","Setter","Bloodhound","Basset Hound","Mastiff","Bullmastiff","Cane Corso","Great Pyrenees","Samoyed","Malamute","Bichon Frise","Havanese","Papillon","Cavalier King Charles","Schnauzer","Airedale Terrier"],
+"Cat Breeds": ["Persian","Siamese","Maine Coon","Ragdoll","Bengal","Abyssinian","Sphynx","British Shorthair","Scottish Fold","Russian Blue","Norwegian Forest Cat","Birman","Burmese","Tonkinese","Himalayan","Exotic Shorthair","American Shorthair","Oriental Shorthair","Devon Rex","Cornish Rex","Manx","Turkish Angora","Turkish Van","Somali","Chartreux","Bombay","Havana Brown","Korat","Singapura","Ocicat","Snowshoe","Ragamuffin","Selkirk Rex","LaPerm","Munchkin","Savannah","Toyger","Lykoi","Khao Manee","Balinese","Javanese","Colorpoint Shorthair","Egyptian Mau","Nebelung","Peterbald","Donskoy","Kurilian Bobtail","American Curl","Pixie-Bob","Chausie"],
+"World Cuisine": ["Italian","Mexican","Chinese","Japanese","Indian","Thai","French","Greek","Korean","Vietnamese","Spanish","Turkish","Lebanese","Moroccan","Ethiopian","Brazilian","Peruvian","Argentine","Cuban","Jamaican","Hawaiian","Cajun","Southern","Tex-Mex","Mediterranean","Middle Eastern","North African","West African","East African","Russian","Polish","Hungarian","German","Austrian","Swiss","Belgian","Dutch","Scandinavian","Portuguese","Filipino","Malaysian","Indonesian","Singaporean","Burmese","Nepalese","Sri Lankan","Pakistani","Afghan","Georgian","Uzbek"],
+"Phobias": ["Arachnophobia","Acrophobia","Claustrophobia","Agoraphobia","Trypophobia","Nyctophobia","Glossophobia","Astraphobia","Cynophobia","Ophidiophobia","Aerophobia","Mysophobia","Hemophobia","Thalassophobia","Coulrophobia","Entomophobia","Autophobia","Pyrophobia","Thanatophobia","Bathophobia","Nomophobia","Technophobia","Xenophobia","Triskaidekaphobia","Emetophobia","Dentophobia","Ornithophobia","Ailurophobia","Algophobia","Aquaphobia","Bibliophobia","Brontophobia","Catoptrophobia","Chronophobia","Decidophobia","Ergophobia","Gamophobia","Heliophobia","Ichthyophobia","Lachanophobia","Megalophobia","Necrophobia","Ombrophobia","Pediophobia","Somniphobia","Spectrophobia","Tokophobia","Uranophobia","Venustraphobia","Zoophobia"],
+"Art Styles": ["Renaissance","Baroque","Rococo","Neoclassicism","Romanticism","Impressionism","Post-Impressionism","Expressionism","Cubism","Surrealism","Abstract","Pop Art","Minimalism","Conceptual Art","Art Deco","Art Nouveau","Modernism","Postmodernism","Realism","Naturalism","Symbolism","Fauvism","Dadaism","Constructivism","Futurism","Pointillism","Gothic","Byzantine","Mannerism","Pre-Raphaelite","Hudson River School","Ashcan School","Color Field","Hard Edge","Op Art","Photorealism","Hyperrealism","Street Art","Graffiti","Digital Art","Pixel Art","Vaporwave Art","Glitch Art","Lowbrow","Folk Art","Naive Art","Outsider Art","Installation Art","Performance Art","Land Art"],
+"Currencies": ["US Dollar","Euro","British Pound","Japanese Yen","Chinese Yuan","Swiss Franc","Canadian Dollar","Australian Dollar","Indian Rupee","Brazilian Real","Russian Ruble","South Korean Won","Mexican Peso","Singapore Dollar","Hong Kong Dollar","Swedish Krona","Norwegian Krone","Danish Krone","New Zealand Dollar","South African Rand","Thai Baht","Malaysian Ringgit","Indonesian Rupiah","Philippine Peso","Vietnamese Dong","Turkish Lira","Egyptian Pound","Saudi Riyal","UAE Dirham","Israeli Shekel","Polish Zloty","Czech Koruna","Hungarian Forint","Romanian Leu","Colombian Peso","Chilean Peso","Peruvian Sol","Argentine Peso","Nigerian Naira","Kenyan Shilling","Bitcoin","Ethereum","Dogecoin","Litecoin","Solana","Cardano","Polkadot","Ripple","Binance Coin","Tether"],
+"Languages": ["English","Spanish","French","German","Italian","Portuguese","Russian","Chinese","Japanese","Korean","Arabic","Hindi","Bengali","Urdu","Turkish","Persian","Vietnamese","Thai","Indonesian","Malay","Swahili","Dutch","Swedish","Norwegian","Danish","Finnish","Polish","Czech","Hungarian","Romanian","Greek","Hebrew","Ukrainian","Serbian","Croatian","Bulgarian","Slovak","Slovenian","Lithuanian","Latvian","Estonian","Georgian","Armenian","Mongolian","Tibetan","Nepali","Sinhala","Tamil","Telugu","Tagalog"],
+"Martial Arts": ["Karate","Judo","Taekwondo","Kung Fu","Brazilian Jiu-Jitsu","Muay Thai","Boxing","Kickboxing","Wrestling","Aikido","Kendo","Capoeira","Wing Chun","Hapkido","Sambo","Savate","Silat","Krav Maga","Systema","Ninjutsu","Sumo","Wushu","Tai Chi","Qigong","Escrima","Arnis","Kali","Kenpo","Shotokan","Goju-Ryu","Kyokushin","Tang Soo Do","Hwa Rang Do","Baguazhang","Xingyiquan","Shaolin","Jeet Kune Do","Catch Wrestling","Luta Livre","Pankration","Sanda","Vovinam","Lethwei","Dambe","Glima","Bando","Gatka","Malla-yuddha","Pencak Silat","Vale Tudo"],
+"Pasta Types": ["Spaghetti","Penne","Fettuccine","Linguine","Rigatoni","Fusilli","Farfalle","Macaroni","Lasagna","Ravioli","Tortellini","Gnocchi","Orzo","Pappardelle","Tagliatelle","Bucatini","Orecchiette","Cavatappi","Gemelli","Rotini","Ziti","Paccheri","Conchiglie","Cannelloni","Manicotti","Ditalini","Pastina","Stelline","Campanelle","Casarecce","Trofie","Strozzapreti","Calamarata","Mafaldine","Radiatori","Lumache","Mezze Maniche","Pici","Bigoli","Chitarra","Maltagliati","Garganelli","Cappelletti","Agnolotti","Mezzelune","Sacchettini","Cavatelli","Corzetti","Fregola","Acini di Pepe"],
+"Cheese Types": ["Cheddar","Mozzarella","Parmesan","Brie","Camembert","Gouda","Swiss","Gruyere","Provolone","Monterey Jack","Colby","Pepper Jack","Muenster","Havarti","Fontina","Asiago","Romano","Manchego","Feta","Ricotta","Mascarpone","Cream Cheese","Cottage Cheese","Blue Cheese","Gorgonzola","Roquefort","Stilton","Emmental","Raclette","Limburger","Taleggio","Burrata","Halloumi","Paneer","Queso Fresco","Cotija","Oaxaca","String Cheese","American Cheese","Velveeta","Cheez Whiz","Goat Cheese","Sheep Cheese","Smoked Gouda","Port Salut","Red Leicester","Wensleydale","Jarlsberg","Comte","Beaufort"],
+"Ice Cream Flavors": ["Vanilla","Chocolate","Strawberry","Mint Chocolate Chip","Cookie Dough","Cookies and Cream","Rocky Road","Butter Pecan","Pistachio","Mango","Coffee","Mocha","Caramel","Salted Caramel","Dulce de Leche","Peanut Butter","Chocolate Chip","Brownie","Cheesecake","Birthday Cake","Cotton Candy","Bubblegum","Banana","Coconut","Matcha","Lavender","Rose","Honey","Maple","Pumpkin Spice","Cinnamon","Ginger","Lemon","Raspberry","Blueberry","Peach","Cherry","Blackberry","Passion Fruit","Key Lime","Neapolitan","Rainbow Sherbet","Orange Creamsicle","Root Beer Float","S'mores","Tiramisu","Red Velvet","Ube","Taro","Black Sesame"],
+"Pizza Toppings": ["Pepperoni","Sausage","Mushroom","Onion","Green Pepper","Black Olive","Pineapple","Ham","Bacon","Jalapeño","Anchovy","Spinach","Tomato","Garlic","Basil","Mozzarella","Parmesan","Ricotta","Feta","Goat Cheese","Chicken","BBQ Chicken","Buffalo Chicken","Meatball","Ground Beef","Salami","Prosciutto","Capicola","Artichoke","Sun-Dried Tomato","Roasted Red Pepper","Banana Pepper","Cherry Pepper","Arugula","Broccoli","Corn","Eggplant","Zucchini","Truffle Oil","Hot Honey","Ranch","BBQ Sauce","Alfredo Sauce","Pesto","White Sauce","Red Pepper Flake","Oregano","Fresh Mozzarella","Burrata","Egg"],
+"Coffee Drinks": ["Espresso","Americano","Cappuccino","Latte","Mocha","Macchiato","Flat White","Cortado","Ristretto","Lungo","Affogato","Irish Coffee","Turkish Coffee","French Press","Pour Over","Cold Brew","Nitro Cold Brew","Iced Coffee","Iced Latte","Iced Mocha","Frappuccino","Blended Coffee","Espresso Tonic","Red Eye","Black Eye","Dirty Chai","Chai Latte","Matcha Latte","Golden Latte","London Fog","Vietnamese Coffee","Cuban Coffee","Greek Coffee","Café au Lait","Café con Leche","Doppio","Con Panna","Breve","Misto","Drip Coffee","Decaf","Half-Caf","Single Origin","Blend","Dark Roast","Medium Roast","Light Roast","Instant Coffee","Bulletproof Coffee","Dalgona Coffee"],
+"Workout Exercises": ["Push-Up","Pull-Up","Squat","Deadlift","Bench Press","Plank","Lunge","Burpee","Sit-Up","Crunch","Mountain Climber","Jumping Jack","Box Jump","Kettlebell Swing","Dumbbell Curl","Tricep Dip","Shoulder Press","Lateral Raise","Leg Press","Leg Curl","Calf Raise","Hip Thrust","Glute Bridge","Russian Twist","Bicycle Crunch","V-Up","Flutter Kick","Superman","Bird Dog","Bear Crawl","Battle Rope","Sled Push","Farmer's Walk","Wall Ball","Thruster","Clean and Jerk","Snatch","Turkish Get-Up","Rowing","Jump Rope","High Knees","Butt Kicks","Skater Jump","Tuck Jump","Pistol Squat","Handstand","Muscle-Up","Dip","Face Pull","Cable Fly"],
+"Yoga Poses": ["Downward Dog","Warrior One","Warrior Two","Warrior Three","Tree Pose","Mountain Pose","Child's Pose","Cobra","Upward Dog","Cat-Cow","Triangle","Extended Side Angle","Half Moon","Chair Pose","Boat Pose","Bridge","Wheel","Shoulder Stand","Headstand","Handstand","Crow","Pigeon","King Pigeon","Camel","Fish","Plow","Lotus","Half Lotus","Eagle","Dancer","Standing Split","Side Plank","Plank","Chaturanga","Sun Salutation","Moon Salutation","Corpse Pose","Happy Baby","Garland","Revolved Triangle","Bound Angle","Seated Forward Fold","Standing Forward Fold","Wide-Legged Forward Fold","Twisted Chair","Low Lunge","High Lunge","Crescent Lunge","Lizard Pose","Sphinx"],
+"Soccer Teams": ["Real Madrid","Barcelona","Manchester United","Liverpool","Manchester City","Chelsea","Arsenal","Bayern Munich","Borussia Dortmund","Paris Saint-Germain","Juventus","AC Milan","Inter Milan","Napoli","Atletico Madrid","Tottenham","Newcastle","Ajax","Benfica","Porto","Sporting Lisbon","Celtic","Rangers","Marseille","Lyon","AS Monaco","RB Leipzig","Bayer Leverkusen","Sevilla","Valencia","Roma","Lazio","Fiorentina","Galatasaray","Fenerbahce","Besiktas","Flamengo","Boca Juniors","River Plate","Santos","Corinthians","Club América","LAFC","Inter Miami","New York City FC","LA Galaxy","Seattle Sounders","Atlanta United","Al Hilal","Al Nassr"],
+"Supermarket Aisles": ["Produce","Bakery","Deli","Meat","Seafood","Dairy","Frozen Foods","Canned Goods","Pasta and Rice","Cereal","Snacks","Chips","Cookies","Candy","Beverages","Soda","Water","Juice","Coffee and Tea","Bread","Condiments","Sauces","Spices","Baking","International Foods","Organic","Gluten Free","Vegan","Pet Food","Baby Food","Paper Products","Cleaning Supplies","Laundry","Personal Care","Shampoo","Soap","Toothpaste","Medicine","Vitamins","First Aid","Stationery","Batteries","Light Bulbs","Kitchen Supplies","Plastic Bags","Aluminum Foil","Paper Towels","Toilet Paper","Magazines","Gift Cards"],
+"School Supplies": ["Pencil","Pen","Eraser","Sharpener","Ruler","Notebook","Binder","Folder","Backpack","Lunchbox","Calculator","Compass","Protractor","Highlighter","Marker","Crayon","Colored Pencil","Glue Stick","Scissors","Tape","Stapler","Paper Clip","Rubber Band","Index Card","Sticky Note","Whiteboard","Dry Erase Marker","Chalk","Chalkboard","Textbook","Dictionary","Thesaurus","Globe","Map","Flashcard","Planner","Agenda","Desk","Chair","Locker","Computer","Tablet","Printer","Paper","Construction Paper","Graph Paper","Lined Paper","Poster Board","Bookmarks","Pencil Case"],
+"Amusement Park": ["Roller Coaster","Ferris Wheel","Carousel","Bumper Cars","Log Flume","Water Slide","Drop Tower","Spinning Teacups","Haunted House","Fun House","Mirror Maze","Go-Karts","Mini Golf","Arcade","Claw Machine","Shooting Gallery","Ring Toss","Balloon Darts","Skee-Ball","Whack-a-Mole","Cotton Candy","Funnel Cake","Corn Dog","Churro","Pretzel","Popcorn","Snow Cone","Caramel Apple","Kettle Corn","Dippin' Dots","Photo Booth","Souvenir Shop","Face Painting","Caricature","Balloon Twisting","Magician","Juggler","Stilt Walker","Parade","Fireworks","Laser Show","Wave Pool","Lazy River","Splash Pad","Zipline","Bungee Jump","Rock Wall","Rope Course","Train Ride","Petting Zoo"],
+"Airport": ["Terminal","Gate","Runway","Control Tower","Baggage Claim","Check-In Counter","Security Checkpoint","Metal Detector","X-Ray Machine","Boarding Pass","Passport","Customs","Immigration","Duty Free","Airport Lounge","First Class","Business Class","Economy Class","Window Seat","Aisle Seat","Middle Seat","Overhead Bin","Tray Table","Seat Belt","Life Vest","Emergency Exit","Flight Attendant","Pilot","Co-Pilot","Captain","Air Traffic Controller","Luggage Cart","Conveyor Belt","Jet Bridge","Hangar","Taxiway","Departure Board","Arrival Board","Delay","Cancellation","Layover","Connection","Red Eye","Turbulence","Landing","Takeoff","Descent","Altitude","Autopilot","Black Box"],
+"Hospital": ["Doctor","Nurse","Surgeon","Anesthesiologist","Pharmacist","Patient","Stethoscope","Syringe","Needle","Bandage","Cast","Crutches","Wheelchair","Stretcher","Gurney","Operating Room","Emergency Room","ICU","Waiting Room","Reception","Appointment","Diagnosis","Prescription","Medicine","Pill","Capsule","IV Drip","Blood Pressure","Heart Rate","Temperature","X-Ray","MRI","CT Scan","Ultrasound","Blood Test","Surgery","Scalpel","Suture","Stitches","Oxygen Mask","Defibrillator","EKG","Ventilator","Hospital Gown","Scrubs","Lab Coat","Gloves","Face Mask","Hand Sanitizer","Ambulance"],
+"Office": ["Desk","Chair","Computer","Monitor","Keyboard","Mouse","Printer","Scanner","Copier","Fax Machine","Phone","Headset","Webcam","Microphone","Whiteboard","Projector","Conference Room","Meeting Room","Cubicle","Office","Corner Office","Reception","Lobby","Elevator","Stairwell","Break Room","Kitchen","Coffee Machine","Water Cooler","Vending Machine","Filing Cabinet","Drawer","Shelf","Binder","Folder","Stapler","Paper Clip","Sticky Note","Calendar","Planner","Email","Memo","Report","Presentation","Spreadsheet","Document","Invoice","Badge","Lanyard","Parking Garage"],
+"Music Bands": ["The Beatles","Led Zeppelin","Pink Floyd","Queen","The Rolling Stones","Nirvana","Guns N' Roses","AC/DC","Metallica","U2","Coldplay","Radiohead","The Who","Aerosmith","Bon Jovi","Foo Fighters","Red Hot Chili Peppers","Green Day","Linkin Park","Imagine Dragons","Maroon 5","OneRepublic","Twenty One Pilots","Panic! at the Disco","Fall Out Boy","My Chemical Romance","Paramore","Blink-182","The Black Keys","Arctic Monkeys","Tame Impala","The Strokes","Muse","Oasis","Blur","Depeche Mode","The Cure","Joy Division","New Order","Fleetwood Mac","Eagles","Journey","Def Leppard","Iron Maiden","Black Sabbath","Megadeth","Slayer","System of a Down","Rage Against the Machine","Tool"],
+"Comedy": ["Stand-Up","Improv","Sketch","Sitcom","Roast","Open Mic","Punchline","Setup","Timing","Callback","Running Gag","One-Liner","Observational","Deadpan","Slapstick","Physical Comedy","Dark Humor","Dry Humor","Satire","Parody","Spoof","Wit","Sarcasm","Irony","Pun","Wordplay","Double Entendre","Self-Deprecating","Anecdote","Heckler","Crowd Work","Closer","Opener","Headliner","Comedy Club","Comedy Special","Late Night Show","Talk Show","Variety Show","Blooper","Outtake","Gag Reel","Practical Joke","Prank","April Fools","Comedian","Comic","Funny","Hilarious","Laughter"],
+"Dance Styles": ["Ballet","Jazz","Hip Hop","Contemporary","Modern","Lyrical","Tap","Ballroom","Latin","Swing","Salsa","Bachata","Tango","Waltz","Foxtrot","Cha-Cha","Rumba","Samba","Jive","Quickstep","Breakdancing","Popping","Locking","Krumping","Voguing","Waacking","House Dance","Street Dance","Freestyle","Choreography","Acro","Irish Dance","Scottish Dance","Flamenco","Belly Dance","Bollywood","Bhangra","Folk Dance","Line Dance","Square Dance","Pole Dance","Aerial Dance","Burlesque","Musical Theater","Step Dance","Stomp","Capoeira","Hula","Tahitian","Kathak"],
+"Reptiles": ["Komodo Dragon","Green Iguana","Bearded Dragon","Chameleon","Gecko","Ball Python","King Cobra","Rattlesnake","Boa Constrictor","Anaconda","Corn Snake","Garter Snake","Black Mamba","Copperhead","Cottonmouth","Alligator","Crocodile","Caiman","Gharial","Tortoise","Box Turtle","Sea Turtle","Snapping Turtle","Painted Turtle","Skink","Monitor Lizard","Gila Monster","Horned Lizard","Anole","Basilisk","Tuatara","Thorny Devil","Blue-Tongued Skink","Frilled Lizard","Flying Dragon","Water Dragon","Tegu","Uromastyx","Crested Gecko","Leopard Gecko","Tokay Gecko","Day Gecko","Red-Eared Slider","Softshell Turtle","Leatherback","Hawksbill","Loggerhead","Green Sea Turtle","King Snake","Milk Snake"],
+"Farm Animals": ["Cow","Pig","Chicken","Rooster","Horse","Donkey","Mule","Sheep","Goat","Duck","Goose","Turkey","Llama","Alpaca","Rabbit","Guinea Pig","Peacock","Pheasant","Quail","Pigeon","Ox","Bull","Calf","Lamb","Kid","Foal","Filly","Stallion","Mare","Gelding","Hen","Chick","Gosling","Duckling","Ram","Ewe","Boar","Sow","Piglet","Billy Goat","Nanny Goat","Water Buffalo","Yak","Bison","Emu","Ostrich","Bee","Silkworm","Earthworm","Border Collie"],
+"Snacks": ["Chips","Pretzels","Popcorn","Crackers","Trail Mix","Granola Bar","Cheese Puffs","Tortilla Chips","Salsa","Guacamole","Hummus","Pita Chips","Rice Cakes","Jerky","Dried Fruit","Mixed Nuts","Peanuts","Cashews","Almonds","Pistachios","Sunflower Seeds","Pumpkin Seeds","Fruit Snacks","Fruit Leather","Goldfish","Cheez-Its","Animal Crackers","Graham Crackers","Oreos","Chips Ahoy","Ritz","Wheat Thins","Veggie Straws","Pork Rinds","String Cheese","Yogurt Cup","Applesauce","Pudding Cup","Jello Cup","Fruit Cup","Celery and Peanut Butter","Ants on a Log","Cheese and Crackers","Charcuterie","Bruschetta","Deviled Eggs","Mozzarella Sticks","Spring Rolls","Edamame","Olives"],
+"Sandwiches": ["BLT","Club Sandwich","Grilled Cheese","PB&J","Reuben","Cuban","Philly Cheesesteak","Meatball Sub","Italian Sub","Turkey Club","Chicken Salad","Tuna Salad","Egg Salad","Ham and Cheese","Pulled Pork","French Dip","Monte Cristo","Banh Mi","Po' Boy","Lobster Roll","Gyro","Falafel Wrap","Shawarma Wrap","Panini","Croque Monsieur","Croque Madame","Torta","Cemita","Choripan","Katsu Sando","Caprese","Veggie Wrap","Turkey Avocado","Roast Beef","Corned Beef","Pastrami","Sloppy Joe","Manwich","Dagwood","Open Face","Tea Sandwich","Finger Sandwich","Slider","Croissant Sandwich","Bagel Sandwich","Wrap","Pita Pocket","Flatbread","Quesadilla","Arepa"],
+"Breakfast": ["Pancakes","Waffles","French Toast","Eggs Benedict","Omelette","Scrambled Eggs","Fried Eggs","Poached Eggs","Bacon","Sausage","Hash Browns","Home Fries","Toast","Bagel","Croissant","Muffin","Scone","Danish","Cinnamon Roll","Biscuit","Grits","Oatmeal","Cereal","Granola","Yogurt Parfait","Acai Bowl","Smoothie Bowl","Fruit Salad","Crepe","Breakfast Burrito","Breakfast Sandwich","Avocado Toast","Eggs Florentine","Huevos Rancheros","Chilaquiles","Shakshuka","Congee","Dim Sum","Croissant Sandwich","Quiche","Frittata","Strata","Dutch Baby","Pop-Tart","Toaster Strudel","Donuts","Kolache","Breakfast Tacos","Monkey Bread","Coffee Cake"],
+"Sauces": ["Ketchup","Mustard","Mayonnaise","Ranch","BBQ Sauce","Hot Sauce","Soy Sauce","Teriyaki","Worcestershire","Tabasco","Sriracha","Hoisin","Oyster Sauce","Fish Sauce","Ponzu","Aioli","Chimichurri","Pesto","Marinara","Alfredo","Bolognese","Bechamel","Hollandaise","Bearnaise","Gravy","Au Jus","Tzatziki","Tahini","Harissa","Chutney","Salsa Verde","Pico de Gallo","Mole","Enchilada Sauce","Buffalo Sauce","Sweet and Sour","Duck Sauce","Plum Sauce","Chili Garlic","Sambal","Gochujang","Miso","Curry Sauce","Satay Sauce","Nuoc Cham","Green Goddess","Romesco","Balsamic Glaze","Honey Mustard","Thousand Island"],
+"Bread Types": ["White Bread","Wheat Bread","Sourdough","Rye","Pumpernickel","Multigrain","Ciabatta","Focaccia","Baguette","Brioche","Challah","Naan","Pita","Tortilla","Flatbread","Cornbread","Banana Bread","Zucchini Bread","Irish Soda Bread","Monkey Bread","Pull-Apart Bread","Pretzel","Bagel","Croissant","English Muffin","Biscuit","Crumpet","Scone","Roll","Kaiser Roll","Dinner Roll","Slider Bun","Hamburger Bun","Hot Dog Bun","Hoagie Roll","Lavash","Injera","Chapati","Paratha","Dosa","Mantou","Milk Bread","Pain de Campagne","Fougasse","Grissini","Damper","Soda Bread","Cinnamon Swirl","Marble Rye","Potato Bread"],
+"Spices & Herbs": ["Salt","Pepper","Garlic Powder","Onion Powder","Paprika","Cumin","Chili Powder","Cayenne","Cinnamon","Nutmeg","Cloves","Ginger","Turmeric","Coriander","Oregano","Basil","Thyme","Rosemary","Sage","Parsley","Cilantro","Dill","Mint","Bay Leaf","Cardamom","Saffron","Vanilla","Star Anise","Fennel","Allspice","Mustard Seed","Celery Seed","Poppy Seed","Sesame Seed","Caraway","Juniper","Fenugreek","Sumac","Za'atar","Ras el Hanout","Garam Masala","Curry Powder","Five Spice","Herbes de Provence","Italian Seasoning","Old Bay","Everything Bagel","Tajin","Lemon Pepper","Smoked Paprika"],
+"Cocktails": ["Margarita","Mojito","Martini","Old Fashioned","Manhattan","Cosmopolitan","Daiquiri","Piña Colada","Mai Tai","Negroni","Whiskey Sour","Tom Collins","Moscow Mule","Bloody Mary","Mimosa","Bellini","Spritz","Paloma","Caipirinha","Sazerac","Sidecar","French 75","Aviation","Last Word","Gimlet","Vesper","Julep","Toddy","Irish Coffee","Espresso Martini","Long Island Iced Tea","Tequila Sunrise","Screwdriver","Cape Codder","Sea Breeze","Bay Breeze","Kamikaze","Lemon Drop","Amaretto Sour","Dark and Stormy","Painkiller","Zombie","Singapore Sling","Boulevardier","Penicillin","Paper Plane","Corpse Reviver","Jungle Bird","Ti Punch","Rum Punch"],
+"TV Genres": ["Comedy","Drama","Thriller","Horror","Romance","Sci-Fi","Fantasy","Action","Adventure","Mystery","Crime","Documentary","Reality TV","Game Show","Talk Show","Sitcom","Soap Opera","Anime","Cartoon","Animation","Western","War","Historical","Period Drama","Legal Drama","Medical Drama","Police Procedural","Spy Thriller","Political Drama","Family","Kids","Teen Drama","Musical","Variety Show","Sketch Comedy","Improv","Stand-Up Special","True Crime","Nature Documentary","Travel Show","Cooking Show","Competition","Makeover","Dating Show","Survival","Talent Show","News","Sports","Late Night","Morning Show"],
+"Wonders of the World": ["Great Wall of China","Petra","Christ the Redeemer","Machu Picchu","Chichen Itza","Colosseum","Taj Mahal","Great Pyramid of Giza","Hanging Gardens of Babylon","Statue of Zeus","Temple of Artemis","Mausoleum at Halicarnassus","Colossus of Rhodes","Lighthouse of Alexandria","Eiffel Tower","Statue of Liberty","Sydney Opera House","Golden Gate Bridge","Grand Canyon","Victoria Falls","Aurora Borealis","Great Barrier Reef","Mount Everest","Amazon Rainforest","Niagara Falls","Stonehenge","Angkor Wat","Hagia Sophia","Parthenon","Sagrada Familia","Big Ben","Tower of London","Forbidden City","Kremlin","Versailles","Neuschwanstein Castle","Alhambra","Moai Statues","Burj Khalifa","Palm Islands","Panama Canal","Suez Canal","Channel Tunnel","International Space Station","Hubble Telescope","Large Hadron Collider","Great Sphinx","Valley of Kings","Dead Sea","Mount Fuji"],
+"Math Concepts": ["Addition","Subtraction","Multiplication","Division","Fraction","Decimal","Percentage","Ratio","Proportion","Exponent","Square Root","Cube Root","Pi","Infinity","Variable","Equation","Inequality","Function","Graph","Slope","Intercept","Parabola","Hyperbola","Ellipse","Circle","Triangle","Square","Rectangle","Pentagon","Hexagon","Polygon","Perimeter","Area","Volume","Surface Area","Angle","Degree","Radian","Sine","Cosine","Tangent","Logarithm","Matrix","Vector","Scalar","Probability","Permutation","Combination","Mean","Median"],
+"Chemistry Elements": ["Hydrogen","Helium","Lithium","Beryllium","Boron","Carbon","Nitrogen","Oxygen","Fluorine","Neon","Sodium","Magnesium","Aluminum","Silicon","Phosphorus","Sulfur","Chlorine","Argon","Potassium","Calcium","Titanium","Chromium","Manganese","Iron","Cobalt","Nickel","Copper","Zinc","Gallium","Germanium","Arsenic","Bromine","Krypton","Silver","Tin","Iodine","Xenon","Barium","Tungsten","Platinum","Gold","Mercury","Lead","Bismuth","Radon","Radium","Uranium","Plutonium","Americium","Oganesson"],
+"Body Parts": ["Head","Brain","Eye","Ear","Nose","Mouth","Tongue","Teeth","Jaw","Chin","Cheek","Forehead","Eyebrow","Eyelash","Neck","Throat","Shoulder","Arm","Elbow","Forearm","Wrist","Hand","Finger","Thumb","Nail","Chest","Rib","Lung","Heart","Stomach","Liver","Kidney","Spine","Back","Hip","Pelvis","Thigh","Knee","Shin","Calf","Ankle","Foot","Toe","Heel","Sole","Palm","Knuckle","Muscle","Bone","Skin"],
+"Medical Conditions": ["Cold","Flu","Fever","Cough","Headache","Migraine","Allergies","Asthma","Diabetes","Hypertension","Arthritis","Bronchitis","Pneumonia","Anemia","Insomnia","Depression","Anxiety","ADHD","Autism","Epilepsy","Stroke","Heart Attack","Cancer","Tumor","Fracture","Sprain","Concussion","Appendicitis","Tonsillitis","Sinusitis","Eczema","Psoriasis","Acne","Rosacea","Vertigo","Tinnitus","Carpal Tunnel","Sciatica","Scoliosis","Herniated Disc","Gallstones","Kidney Stones","Ulcer","Acid Reflux","Celiac Disease","Crohn's Disease","Fibromyalgia","Lupus","Mono","Chickenpox"],
+"Occupations in Movies": ["Detective","Spy","Astronaut","Scientist","Professor","Archaeologist","Pilot","Race Car Driver","Surgeon","Lawyer","Journalist","Photographer","Hitman","Thief","Hacker","Soldier","General","King","Queen","Princess","Prince","Knight","Wizard","Pirate","Cowboy","Sheriff","Bounty Hunter","Gladiator","Samurai","Ninja","Superhero","Villain","Mad Scientist","Robot","Android","Alien","Ghost Hunter","Exorcist","Vampire Hunter","Monster Hunter","Time Traveler","Space Captain","Rebel Leader","Dictator","President","FBI Agent","CIA Agent","Secret Agent","Treasure Hunter","Explorer"],
+"Cartoon Characters": ["Mickey Mouse","Donald Duck","Goofy","Bugs Bunny","Daffy Duck","Tweety","Sylvester","Tom","Jerry","Scooby-Doo","Shaggy","Fred Flintstone","Barney Rubble","George Jetson","Popeye","SpongeBob","Patrick Star","Squidward","Sandy","Plankton","Homer Simpson","Bart Simpson","Lisa Simpson","Marge Simpson","Peter Griffin","Stewie Griffin","Dexter","Johnny Bravo","Courage","Ed","Edd","Eddy","Blossom","Bubbles","Buttercup","Finn","Jake","Mordecai","Rigby","Gumball","Darwin","Steven Universe","Garnet","Amethyst","Pearl","Aang","Korra","Dora","Diego","Peppa"],
+"Disney Characters": ["Mickey Mouse","Minnie Mouse","Donald Duck","Goofy","Pluto","Simba","Nala","Mufasa","Scar","Timon","Pumbaa","Elsa","Anna","Olaf","Kristoff","Moana","Maui","Ariel","Belle","Cinderella","Jasmine","Mulan","Pocahontas","Rapunzel","Tiana","Merida","Snow White","Aurora","Woody","Buzz Lightyear","Aladdin","Genie","Stitch","Nemo","Dory","Wall-E","Remy","Lightning McQueen","Mater","Baloo","Dumbo","Bambi","Pinocchio","Peter Pan","Tinker Bell","Alice","Maleficent","Ursula","Cruella","Gaston"],
+"Supermarket Products": ["Milk","Eggs","Bread","Butter","Cheese","Yogurt","Cereal","Rice","Pasta","Flour","Sugar","Salt","Olive Oil","Ketchup","Mustard","Mayonnaise","Peanut Butter","Jelly","Jam","Honey","Syrup","Coffee","Tea","Juice","Soda","Water","Chips","Crackers","Cookies","Ice Cream","Frozen Pizza","Chicken Breast","Ground Beef","Bacon","Sausage","Fish","Shrimp","Apples","Bananas","Oranges","Lettuce","Tomatoes","Onions","Potatoes","Carrots","Broccoli","Garlic","Avocado","Paper Towels","Toilet Paper"],
+"Home Appliances": ["Refrigerator","Oven","Microwave","Dishwasher","Washing Machine","Dryer","Vacuum Cleaner","Air Conditioner","Heater","Fan","Humidifier","Dehumidifier","Air Purifier","Toaster","Blender","Coffee Maker","Kettle","Slow Cooker","Pressure Cooker","Food Processor","Stand Mixer","Juicer","Ice Maker","Garbage Disposal","Water Heater","Furnace","Thermostat","Smoke Detector","Security Camera","Doorbell Camera","Robot Vacuum","Steam Mop","Iron","Steamer","Sewing Machine","Ceiling Fan","Space Heater","Electric Blanket","Hair Dryer","Flat Iron","Curling Iron","Electric Razor","Electric Toothbrush","Water Flosser","Scale","Blood Pressure Monitor","Treadmill","Exercise Bike","Elliptical","Rowing Machine"],
+"Garden": ["Shovel","Rake","Hoe","Trowel","Pruning Shears","Hedge Trimmer","Lawn Mower","Weed Whacker","Leaf Blower","Wheelbarrow","Garden Hose","Sprinkler","Watering Can","Flower Pot","Planter","Raised Bed","Compost Bin","Mulch","Fertilizer","Topsoil","Seeds","Seedlings","Bulbs","Trellis","Arbor","Pergola","Gazebo","Fountain","Bird Bath","Bird Feeder","Birdhouse","Garden Gnome","Sundial","Wind Chime","Garden Flag","Stepping Stone","Garden Light","Landscape Fabric","Weed Barrier","Greenhouse","Cold Frame","Rain Barrel","Drip Irrigation","Garden Gloves","Kneeling Pad","Potting Bench","Tool Shed","Compost Turner","Soil Test Kit","Plant Stakes"],
+"Photography": ["Camera","Lens","Tripod","Flash","Light Meter","Aperture","Shutter Speed","ISO","Exposure","Focus","Depth of Field","Bokeh","Composition","Rule of Thirds","Leading Lines","Golden Ratio","Portrait","Landscape","Macro","Street Photography","Wildlife","Sports Photography","Fashion","Product","Food Photography","Architecture","Astrophotography","Drone Photography","Underwater","Black and White","HDR","Long Exposure","Time Lapse","Panorama","Raw File","JPEG","Editing","Retouching","Filter","Preset","Lightroom","Photoshop","Darkroom","Film","Digital","Mirrorless","DSLR","Polaroid","Disposable Camera","Viewfinder"],
+"Social Occasions": ["Wedding","Birthday Party","Baby Shower","Graduation","Anniversary","Retirement Party","Housewarming","Engagement Party","Bridal Shower","Rehearsal Dinner","Reception","Funeral","Memorial Service","Baptism","Bar Mitzvah","Bat Mitzvah","Quinceañera","Sweet Sixteen","Prom","Homecoming","Class Reunion","Family Reunion","Block Party","Potluck","Barbecue","Picnic","Tailgate","Super Bowl Party","New Year's Eve","Christmas Party","Halloween Party","Easter Brunch","Thanksgiving Dinner","Fourth of July","Valentine's Day","Mother's Day","Father's Day","Game Night","Movie Night","Karaoke Night","Dance Recital","Award Ceremony","Charity Gala","Fundraiser","Open House","Office Party","Happy Hour","Cocktail Party","Tea Party","Dinner Party"],
+"Textures": ["Smooth","Rough","Soft","Hard","Silky","Fuzzy","Fluffy","Bumpy","Gritty","Sandy","Slimy","Sticky","Slippery","Wet","Dry","Crispy","Crunchy","Chewy","Mushy","Grainy","Velvety","Leathery","Rubbery","Waxy","Glossy","Matte","Shiny","Dull","Coarse","Fine","Prickly","Thorny","Hairy","Furry","Feathery","Scaly","Wrinkled","Crinkly","Papery","Chalky","Powdery","Crystalline","Glassy","Metallic","Wooden","Stony","Icy","Foamy","Bubbly","Gelatinous"],
+"Things That Fly": ["Airplane","Helicopter","Hot Air Balloon","Blimp","Drone","Hang Glider","Paraglider","Parachute","Kite","Rocket","Space Shuttle","Satellite","UFO","Bird","Eagle","Hawk","Hummingbird","Butterfly","Moth","Bee","Wasp","Dragonfly","Bat","Flying Squirrel","Flying Fish","Frisbee","Boomerang","Paper Airplane","Baseball","Golf Ball","Soccer Ball","Basketball","Football","Tennis Ball","Arrow","Bullet","Firework","Confetti","Balloon","Bubbles","Dandelion Seed","Maple Seed","Feather","Leaf","Snowflake","Fairy","Angel","Witch on Broom","Superman","Magic Carpet"],
+"Things That Glow": ["Sun","Star","Moon","Firefly","Glow Worm","Jellyfish","Anglerfish","Neon Sign","LED Light","Flashlight","Candle","Campfire","Lava","Lightning","Aurora Borealis","Glow Stick","Blacklight","Fluorescent Light","Phosphorescent Paint","Glow-in-Dark Stars","Radioactive Material","Hot Metal","Ember","Spark","Firework","Sparkler","Light Bulb","Lantern","Torch","Beacon","Lighthouse","Headlight","Tail Light","Traffic Light","Christmas Lights","Fairy Lights","Lava Lamp","Plasma Ball","Fiber Optic","TV Screen","Computer Screen","Phone Screen","Watch Face","Dashboard","Exit Sign","Halo","Aura","Rainbow","Diamond","Gemstone"],
+"Baby Items": ["Crib","Bassinet","Changing Table","Diaper","Baby Wipes","Bottle","Pacifier","Rattle","Teether","Bib","Onesie","Swaddle","Blanket","Mobile","Night Light","Baby Monitor","Stroller","Car Seat","Baby Carrier","Bouncer","Swing","High Chair","Booster Seat","Play Mat","Activity Center","Walker","Jumper","Baby Gate","Outlet Cover","Cabinet Lock","Breast Pump","Formula","Baby Food","Sippy Cup","Spoon","Bowl","Bath Tub","Shampoo","Lotion","Diaper Cream","Thermometer","Nail Clippers","Nasal Aspirator","Humidifier","Sound Machine","Nursery","Rocking Chair","Diaper Bag","Baby Book","Growth Chart"],
+"Tools": ["Hammer","Screwdriver","Wrench","Pliers","Drill","Saw","Level","Tape Measure","Square","Clamp","Vise","File","Rasp","Chisel","Utility Knife","Box Cutter","Wire Cutter","Wire Stripper","Soldering Iron","Multimeter","Allen Key","Socket Set","Ratchet","Torque Wrench","Impact Driver","Circular Saw","Jigsaw","Band Saw","Table Saw","Miter Saw","Router","Sander","Grinder","Lathe","Nail Gun","Staple Gun","Rivet Gun","Heat Gun","Caulk Gun","Pry Bar","Crowbar","Sledgehammer","Mallet","Axe","Hatchet","Shovel","Pickaxe","Wheelbarrow","Ladder","Scaffolding"],
+"Musical Artists": ["Elvis Presley","Michael Jackson","Madonna","Prince","David Bowie","Freddie Mercury","Whitney Houston","Aretha Franklin","Stevie Wonder","Bob Marley","John Lennon","Paul McCartney","Elton John","Billy Joel","Bruce Springsteen","Bob Dylan","Jimi Hendrix","Janis Joplin","Kurt Cobain","Tupac","Notorious B.I.G.","Jay-Z","Kanye West","Eminem","Drake","Taylor Swift","Beyoncé","Rihanna","Lady Gaga","Adele","Ed Sheeran","Bruno Mars","The Weeknd","Billie Eilish","Ariana Grande","Justin Bieber","Dua Lipa","Harry Styles","Post Malone","Bad Bunny","Shakira","Celine Dion","Mariah Carey","Frank Sinatra","Ella Fitzgerald","Louis Armstrong","Miles Davis","Nina Simone","Amy Winehouse","Lana Del Rey"],
+"Things in a Classroom": ["Desk","Chair","Whiteboard","Chalkboard","Projector","Computer","Textbook","Notebook","Pencil","Pen","Eraser","Ruler","Calculator","Globe","Map","Clock","Calendar","Backpack","Binder","Folder","Stapler","Tape","Scissors","Glue","Marker","Highlighter","Crayon","Colored Pencil","Paper","Construction Paper","Bulletin Board","Poster","Flag","Bookshelf","Dictionary","Library","Homework","Worksheet","Quiz","Test","Report Card","Grade Book","Attendance Sheet","Hall Pass","Lunch Box","Water Bottle","Hand Sanitizer","Tissues","Trash Can","Recycling Bin"],
+"Fairy Tale Characters": ["Prince Charming","Evil Queen","Fairy Godmother","Big Bad Wolf","Three Little Pigs","Goldilocks","Three Bears","Snow White","Seven Dwarfs","Cinderella","Ugly Stepsisters","Stepmother","Rapunzel","Rumpelstiltskin","Sleeping Beauty","Beauty","Beast","Little Mermaid","Pinocchio","Geppetto","Frog Prince","Puss in Boots","Jack","Giant","Red Riding Hood","Grandmother","Woodcutter","Hansel","Gretel","Witch","Thumbelina","Emperor","Ugly Duckling","Pied Piper","Ali Baba","Aladdin","Genie","Princess","Dragon","Troll","Goblin","Ogre","Elf","Gnome","Sprite","Enchantress","Sorcerer","King","Queen","Jester"],
+"Cocktail Ingredients": ["Vodka","Gin","Rum","Tequila","Whiskey","Bourbon","Scotch","Brandy","Cognac","Champagne","Wine","Beer","Vermouth","Campari","Aperol","Cointreau","Triple Sec","Kahlua","Baileys","Amaretto","Chartreuse","Absinthe","Mezcal","Sake","Port","Sherry","Limoncello","Maraschino","Bitters","Simple Syrup","Grenadine","Tonic Water","Soda Water","Ginger Beer","Cola","Lemon Juice","Lime Juice","Orange Juice","Cranberry Juice","Pineapple Juice","Coconut Cream","Cream","Egg White","Mint","Basil","Rosemary","Cucumber","Jalapeño","Olive","Cherry"],
+"Things at a Party": ["Balloons","Streamers","Confetti","Banner","Cake","Candles","Presents","Gift Wrap","Ribbon","Bow","Party Hat","Noisemaker","Kazoo","Whistle","Piñata","Candy","Chips","Dip","Punch","Soda","Cups","Plates","Napkins","Utensils","Tablecloth","Centerpiece","Photo Booth","Props","Camera","Speaker","Playlist","Dance Floor","DJ","Karaoke Machine","Games","Prizes","Goodie Bags","Favors","Invitations","Guest List","RSVP","Theme","Decorations","Ice","Cooler","Grill","BBQ","Bounce House","Face Paint","Sparklers"],
+"Extreme Sports": ["Skydiving","Bungee Jumping","Base Jumping","Wingsuit Flying","Paragliding","Hang Gliding","Rock Climbing","Free Solo","Ice Climbing","Mountain Biking","BMX","Motocross","Skateboarding","Snowboarding","Skiing","Heli-Skiing","Surfing","Big Wave Surfing","Kitesurfing","Windsurfing","Wakeboarding","White Water Rafting","Kayaking","Cliff Diving","Cave Diving","Scuba Diving","Freediving","Spearfishing","Parkour","Freerunning","Zip Lining","Canyoneering","Rappelling","Slacklining","Highlining","Sandboarding","Volcano Boarding","Street Luge","Zorbing","Bull Riding","Rodeo","Cage Diving","Storm Chasing","Ultramarathon","Iron Man","Adventure Racing","Trail Running","Obstacle Course","Mud Run","Tough Mudder"],
+"Room Types": ["Bedroom","Living Room","Kitchen","Bathroom","Dining Room","Family Room","Den","Study","Office","Library","Nursery","Guest Room","Master Suite","Walk-in Closet","Pantry","Laundry Room","Mudroom","Foyer","Hallway","Staircase","Attic","Basement","Cellar","Garage","Workshop","Game Room","Media Room","Home Theater","Gym","Sauna","Wine Cellar","Bar","Sunroom","Conservatory","Porch","Patio","Deck","Balcony","Roof Terrace","Pool House","Greenhouse","Art Studio","Music Room","Craft Room","Playroom","Man Cave","She Shed","Butler's Pantry","Powder Room","Breezeway"],
+"Bag Types": ["Backpack","Purse","Handbag","Tote","Clutch","Crossbody","Messenger","Briefcase","Suitcase","Duffel","Gym Bag","Fanny Pack","Belt Bag","Sling Bag","Camera Bag","Laptop Bag","Diaper Bag","Beach Bag","Cooler Bag","Grocery Bag","Paper Bag","Plastic Bag","Reusable Bag","Gift Bag","Drawstring Bag","Bucket Bag","Hobo Bag","Saddle Bag","Wristlet","Pouch","Makeup Bag","Toiletry Bag","Garment Bag","Weekender","Carry-On","Rolling Bag","Trunk","Chest","Rucksack","Knapsack","Bindle","Haversack","Kit Bag","Sea Bag","Book Bag","Lunch Bag","Shopping Bag","Coin Purse","Wallet","Money Clip"],
+"Card Games": ["Poker","Blackjack","Bridge","Rummy","Gin Rummy","Hearts","Spades","Euchre","Canasta","Pinochle","Cribbage","Solitaire","Go Fish","Old Maid","War","Snap","Crazy Eights","Uno","Skip-Bo","Phase 10","Exploding Kittens","Cards Against Humanity","Apples to Apples","Coup","Love Letter","The Resistance","Werewolf","Mafia","Set","Dominion","Magic The Gathering","Yu-Gi-Oh","Pokemon TCG","Hearthstone","Gwent","Slapjack","Egyptian Rat Screw","Bullshit","President","Durak","Baccarat","Three Card Poker","Texas Hold'em","Omaha","Stud Poker","Casino","Pitty Pat","Speed","Double Solitaire","FreeCell"],
+"Internet Slang": ["LOL","LMAO","BRB","AFK","IMO","IMHO","TBH","SMH","FOMO","YOLO","GOAT","IYKYK","NGL","TL;DR","OOTD","GRWM","FYI","BTW","OMG","IRL","DM","PM","TIL","ELI5","AMA","NSFW","SFW","TMI","TTYL","IDK","IDC","IKR","ICYMI","LGTM","TLDR","WFH","OOO","ASAP","EOD","ETA","FAQ","RSVP","DIY","PSA","LFG","GG","MVP","RNG","OP","TBA"],
+"Vegetables Dishes": ["Caesar Salad","Greek Salad","Coleslaw","Potato Salad","Ratatouille","Stir Fry","Roasted Vegetables","Grilled Vegetables","Steamed Broccoli","Creamed Spinach","Mashed Potatoes","Baked Potato","French Fries","Sweet Potato Fries","Onion Rings","Fried Okra","Corn on the Cob","Green Bean Casserole","Stuffed Peppers","Stuffed Mushrooms","Vegetable Soup","Minestrone","Gazpacho","Vichyssoise","Cauliflower Rice","Zucchini Noodles","Eggplant Parmesan","Caprese Salad","Bruschetta","Crudités","Veggie Burger","Falafel","Tempura","Pakora","Samosa","Spring Roll","Couscous Salad","Tabbouleh","Fattoush","Waldorf Salad","Nicoise Salad","Cobb Salad","Wedge Salad","Succotash","Kimchi","Sauerkraut","Pickles","Relish","Chutney","Salsa"],
+"Famous Buildings": ["Empire State Building","Chrysler Building","One World Trade Center","Willis Tower","Burj Khalifa","Shanghai Tower","Taipei 101","Petronas Towers","CN Tower","Space Needle","Sydney Opera House","Eiffel Tower","Big Ben","Tower of London","Buckingham Palace","Versailles","Notre-Dame","Sagrada Familia","Colosseum","Leaning Tower of Pisa","Hagia Sophia","Blue Mosque","Kremlin","St. Basil's Cathedral","Forbidden City","Great Wall of China","Taj Mahal","Angkor Wat","Parthenon","Acropolis","Alhambra","Neuschwanstein Castle","Brandenburg Gate","Arc de Triomphe","Louvre","Vatican","Sistine Chapel","White House","Capitol Building","Pentagon","Lincoln Memorial","Statue of Liberty","Golden Gate Bridge","Brooklyn Bridge","Tower Bridge","London Eye","Flatiron Building","Guggenheim","Sydney Harbour Bridge","Opera Garnier"],
+"Types of Weather Events": ["Thunderstorm","Lightning Storm","Hailstorm","Blizzard","Snowstorm","Ice Storm","Nor'easter","Hurricane","Typhoon","Cyclone","Tornado","Waterspout","Dust Devil","Sandstorm","Dust Storm","Fog","Dense Fog","Freezing Rain","Sleet","Flash Flood","River Flood","Coastal Flood","Storm Surge","Tsunami","Heat Wave","Cold Wave","Polar Vortex","Derecho","Microburst","Downburst","Squall Line","Supercell","Funnel Cloud","Wall Cloud","Mammatus Clouds","Shelf Cloud","Roll Cloud","Fire Whirl","Firenado","Haboob","Monsoon","Tropical Storm","Tropical Depression","El Niño","La Niña","Indian Summer","Chinook Wind","Santa Ana Wind","Lake Effect Snow","Whiteout"],
+"Things in Space": ["Star","Planet","Moon","Asteroid","Comet","Meteor","Meteorite","Galaxy","Nebula","Black Hole","White Dwarf","Red Giant","Neutron Star","Pulsar","Quasar","Supernova","Dark Matter","Dark Energy","Cosmic Ray","Solar Wind","Solar Flare","Sunspot","Corona","Magnetosphere","Van Allen Belt","Kuiper Belt","Oort Cloud","Asteroid Belt","Exoplanet","Binary Star","Red Dwarf","Brown Dwarf","Protostar","Protoplanet","Accretion Disk","Event Horizon","Singularity","Wormhole","Spacetime","Constellation","Zodiac","Milky Way","Andromeda","Magellanic Cloud","Cosmic Web","Void","Supercluster","Galaxy Cluster","Interstellar Medium","Cosmic Background Radiation"],
+"Mobile Apps": ["Instagram","TikTok","YouTube","WhatsApp","Facebook","Snapchat","Twitter","Reddit","Pinterest","LinkedIn","Discord","Telegram","Spotify","Netflix","Amazon","Uber","Lyft","DoorDash","Grubhub","Venmo","PayPal","Cash App","Google Maps","Waze","Shazam","Duolingo","Headspace","Calm","Fitbit","MyFitnessPal","Strava","Zillow","Airbnb","Booking","Tinder","Bumble","Hinge","Google Photos","Canva","Notion","Slack","Zoom","Teams","Gmail","Outlook","Chrome","Safari","TikTok","BeReal","Threads"],
+"Types of Music": ["Lullaby","Anthem","Ballad","Blues","March","Waltz","Concerto","Symphony","Sonata","Opera","Aria","Cantata","Oratorio","Requiem","Fugue","Prelude","Etude","Nocturne","Serenade","Rhapsody","Overture","Suite","Minuet","Polonaise","Mazurka","Tarantella","Bolero","Habanera","Toccata","Rondo","Fantasia","Variations","Canon","Round","Madrigal","Motet","Chant","Hymn","Carol","Spiritual","Gospel Song","Work Song","Field Holler","Sea Shanty","Drinking Song","Fight Song","Love Song","Protest Song","War Song","Nursery Rhyme"],
+"Winter Activities": ["Skiing","Snowboarding","Ice Skating","Ice Hockey","Sledding","Tobogganing","Snowshoeing","Cross-Country Skiing","Snowmobiling","Ice Fishing","Building a Snowman","Snow Angels","Snowball Fight","Igloo Building","Ice Sculpting","Curling","Broomball","Speed Skating","Figure Skating","Luge","Bobsled","Skeleton","Biathlon","Nordic Combined","Ski Jumping","Mogul Skiing","Freestyle Skiing","Halfpipe","Slopestyle","Snow Tubing","Dog Sledding","Reindeer Sledding","Winter Hiking","Winter Camping","Hot Springs","Sauna","Hot Tub","Fireplace","Hot Chocolate","Marshmallow Roasting","Reading by Fire","Knitting","Baking Cookies","Gingerbread Houses","Christmas Shopping","Gift Wrapping","Caroling","Watching Snow","Bird Feeding","Soup Making"],
+"Summer Activities": ["Swimming","Surfing","Beach Volleyball","Sandcastle Building","Snorkeling","Scuba Diving","Kayaking","Canoeing","Paddleboarding","Jet Skiing","Water Skiing","Wakeboarding","Tubing","Fishing","Sailing","Boating","Hiking","Camping","Mountain Biking","Rock Climbing","Zip Lining","Horseback Riding","Golf","Tennis","Baseball","Softball","Soccer","Frisbee","Cornhole","Badminton","Croquet","Bocce Ball","Barbecuing","Picnicking","Gardening","Fruit Picking","Farmers Market","Road Trip","Amusement Park","Water Park","Concert","Festival","Stargazing","Bonfire","S'mores","Fireflies","Ice Cream","Popsicles","Lemonade Stand","Sprinkler"],
+"Famous Paintings": ["Mona Lisa","Starry Night","The Scream","Girl with a Pearl Earring","The Persistence of Memory","Guernica","The Birth of Venus","The Creation of Adam","American Gothic","A Sunday Afternoon","Water Lilies","The Kiss","The Night Watch","Las Meninas","The Great Wave","Whistler's Mother","The Last Supper","School of Athens","Liberty Leading the People","Nighthawks","Dogs Playing Poker","The Son of Man","Campbell's Soup Cans","Marilyn Diptych","Composition VIII","Broadway Boogie Woogie","No. 5","Blue Period","The Hay Wain","Rain Steam and Speed","Impression Sunrise","Olympia","The Arnolfini Portrait","The Garden of Earthly Delights","The Tower of Babel","The Raft of the Medusa","Wanderer Above the Sea of Fog","Christina's World","The Treachery of Images","The Starry Night Over the Rhone","Café Terrace at Night","Irises","Sunflowers","Self Portrait with Bandaged Ear","The Sleeping Gypsy","The Old Guitarist","The Weeping Woman","Black Square","The Dance","The Red Studio"],
+"Breakfast Cereals": ["Cheerios","Frosted Flakes","Froot Loops","Lucky Charms","Cap'n Crunch","Cinnamon Toast Crunch","Honey Nut Cheerios","Cocoa Puffs","Cookie Crisp","Fruity Pebbles","Cocoa Pebbles","Rice Krispies","Corn Flakes","Raisin Bran","Grape-Nuts","Special K","Wheaties","Chex","Life","Kix","Trix","Apple Jacks","Honey Bunches of Oats","Golden Grahams","Reese's Puffs","Count Chocula","Boo Berry","Franken Berry","Mini-Wheats","Shredded Wheat","Muesli","Granola","All-Bran","Fiber One","Total","Product 19","Crispix","Honeycomb","Waffle Crisp","French Toast Crunch","S'mores Cereal","Oreo O's","Peanut Butter Crunch","Berry Berry Kix","Cinnamon Chex","Chocolate Cheerios","Banana Nut Crunch","Clusters","Smart Start","Basic 4"],
+"Sounds": ["Thunder","Rain","Wind","Waves","Birdsong","Cricket","Frog","Dog Bark","Cat Meow","Rooster Crow","Lion Roar","Elephant Trumpet","Wolf Howl","Owl Hoot","Bee Buzz","Mosquito","Siren","Horn","Bell","Whistle","Alarm","Clock Tick","Heartbeat","Footsteps","Door Creak","Door Slam","Glass Break","Explosion","Firework","Gunshot","Engine","Helicopter","Airplane","Train","Car Horn","Bicycle Bell","Keyboard Typing","Mouse Click","Phone Ring","Notification","Microwave Beep","Doorbell","Knock","Snore","Cough","Sneeze","Hiccup","Laughter","Applause","Scream"],
+"Scary Things": ["Ghost","Zombie","Vampire","Werewolf","Mummy","Skeleton","Spider","Snake","Shark","Dark Room","Thunderstorm","Lightning","Haunted House","Graveyard","Coffin","Tombstone","Scarecrow","Clown","Mask","Shadow","Nightmare","Sleep Paralysis","Jump Scare","Creaking Floor","Footsteps","Whisper","Scream","Blood","Monster Under Bed","Closet Monster","Attic","Basement","Abandoned Building","Dark Forest","Fog","Full Moon","Black Cat","Crow","Bat","Raven","Ouija Board","Séance","Doll","Mirror","Reflection","Darkness","Silence","Unknown","Being Watched","Being Followed"],
+"Ancient Rome": ["Gladiator","Colosseum","Senate","Emperor","Caesar","Augustus","Nero","Caligula","Marcus Aurelius","Centurion","Legionary","Tribune","Consul","Praetor","Chariot","Toga","Tunic","Sandals","Laurel Wreath","Aqueduct","Forum","Pantheon","Circus Maximus","Thermae","Villa","Domus","Insula","Mosaic","Fresco","Amphitheater","Triumphal Arch","Obelisk","Temple","Vestal Virgin","Oracle","Gladius","Shield","Helmet","Trident","Net","Lion","Slave","Patrician","Plebeian","Republic","Empire","Province","Legion","Cohort","Latin"],
+"Mythology Gods": ["Zeus","Poseidon","Hades","Athena","Apollo","Artemis","Ares","Aphrodite","Hermes","Hephaestus","Odin","Thor","Loki","Freya","Tyr","Heimdall","Balder","Ra","Anubis","Osiris","Isis","Horus","Thoth","Bastet","Sobek","Vishnu","Shiva","Brahma","Ganesh","Krishna","Hanuman","Lakshmi","Saraswati","Durga","Kali","Amaterasu","Susanoo","Tsukuyomi","Izanagi","Izanami","Quetzalcoatl","Tlaloc","Tezcatlipoca","Huitzilopochtli","Cernunnos","Brigid","Dagda","Morrigan","Lugh","Danu"],
+"Ships & Boats": ["Sailboat","Yacht","Canoe","Kayak","Rowboat","Speedboat","Pontoon","Catamaran","Trimaran","Houseboat","Tugboat","Ferry","Cruise Ship","Container Ship","Tanker","Cargo Ship","Aircraft Carrier","Battleship","Destroyer","Submarine","Frigate","Corvette","Patrol Boat","Coast Guard Cutter","Lifeboat","Inflatable Raft","Dinghy","Gondola","Sampan","Junk","Dhow","Felucca","Longship","Galleon","Clipper","Schooner","Brigantine","Barque","Sloop","Cutter","Ketch","Yawl","Whaler","Trawler","Fishing Boat","Lobster Boat","Airboat","Hovercraft","Jet Ski","Paddleboat"],
+"Vegetables & Fruits Combos": ["Apple Pie","Banana Split","Cherry Tomato","Coconut Milk","Grape Juice","Lemon Zest","Lime Juice","Mango Lassi","Orange Marmalade","Peach Cobbler","Pear Tart","Pineapple Upside Down","Plum Pudding","Raspberry Jam","Strawberry Shortcake","Watermelon Salad","Blueberry Muffin","Cranberry Sauce","Blackberry Cobbler","Fig Newton","Date Palm","Pomegranate Juice","Kiwi Smoothie","Papaya Salad","Guava Paste","Passion Fruit Mousse","Dragon Fruit Bowl","Star Fruit Cocktail","Lychee Sorbet","Avocado Toast","Tomato Soup","Potato Gratin","Carrot Cake","Pumpkin Pie","Corn Chowder","Beet Salad","Cucumber Sandwich","Celery Juice","Broccoli Cheddar","Cauliflower Rice","Spinach Dip","Kale Chips","Mushroom Risotto","Onion Ring","Garlic Bread","Pepper Steak","Zucchini Bread","Eggplant Parmesan","Artichoke Dip","Sweet Potato Fries"],
+"Hats & Headwear": ["Baseball Cap","Beanie","Fedora","Cowboy Hat","Top Hat","Bowler Hat","Beret","Newsboy Cap","Bucket Hat","Sun Hat","Visor","Trucker Hat","Snapback","Dad Hat","Pork Pie Hat","Panama Hat","Sombrero","Fez","Turban","Headscarf","Hijab","Kippah","Crown","Tiara","Helmet","Hard Hat","Fire Helmet","Viking Helmet","Knight Helmet","Motorcycle Helmet","Bicycle Helmet","Football Helmet","Batting Helmet","Ski Helmet","Construction Hat","Chef Hat","Graduation Cap","Dunce Cap","Party Hat","Witch Hat","Wizard Hat","Pirate Hat","Nurse Cap","Sailor Hat","Balaclava","Ear Muffs","Headband","Sweatband","Night Cap","Bonnet"],
+"Pasta Dishes": ["Spaghetti Bolognese","Fettuccine Alfredo","Penne Arrabbiata","Lasagna","Carbonara","Cacio e Pepe","Aglio e Olio","Pesto Pasta","Baked Ziti","Macaroni and Cheese","Ravioli","Tortellini Soup","Gnocchi","Pad Thai","Lo Mein","Chow Mein","Ramen","Udon","Soba","Pho","Japchae","Laksa","Pancit","Pasta Primavera","Pasta Salad","Linguine with Clams","Shrimp Scampi","Lobster Ravioli","Mushroom Risotto","Orzo Salad","Pasta e Fagioli","Minestrone","Wedding Soup","Chicken Noodle Soup","Beef Stroganoff","Tuna Casserole","Stuffed Shells","Manicotti","Cannelloni","Pastitsio","Moussaka","Kugel","Spätzle","Pierogi","Wonton Soup","Penne Vodka","Pasta Puttanesca","Orecchiette","Rigatoni alla Norma","Bucatini all'Amatriciana"],
+"Hairstyles": ["Ponytail","Bun","French Braid","Fishtail Braid","Dutch Braid","Pigtails","Space Buns","Half Up Half Down","Top Knot","Messy Bun","Low Bun","Chignon","Updo","French Twist","Bouffant","Beehive","Victory Rolls","Pin Curls","Finger Waves","Bob","Lob","Pixie Cut","Buzz Cut","Crew Cut","Fade","Undercut","Mohawk","Faux Hawk","Mullet","Shag","Layers","Bangs","Curtain Bangs","Side Swept","Blowout","Straight","Wavy","Curly","Coily","Afro","Dreadlocks","Box Braids","Cornrows","Twist Out","Wash and Go","Silk Press","Perm","Highlights","Balayage","Ombre"],
+"Martial Arts Moves": ["Punch","Kick","Jab","Cross","Hook","Uppercut","Roundhouse Kick","Side Kick","Front Kick","Back Kick","Spinning Back Fist","Elbow Strike","Knee Strike","Clinch","Takedown","Armbar","Triangle Choke","Rear Naked Choke","Guillotine","Kimura","Americana","Omoplata","Sweep","Guard","Mount","Side Control","Back Control","Hip Throw","Shoulder Throw","Foot Sweep","Single Leg","Double Leg","Suplex","Slam","Headlock","Wrist Lock","Ankle Lock","Leg Lock","Heel Hook","Toe Hold","Kata","Kumite","Sparring","Kiai","Bow","Stance","Block","Parry","Counter","Dodge"],
+"Things at School": ["Textbook","Backpack","Locker","Cafeteria","Gym","Library","Playground","Principal","Teacher","Student","Homework","Quiz","Test","Report Card","Grade","Detention","Recess","Assembly","Field Trip","Science Fair","Book Report","Presentation","Group Project","Pop Quiz","Final Exam","Study Hall","Counselor","Janitor","Bus","Carpool","Uniform","Dress Code","Honor Roll","Dean's List","Valedictorian","Yearbook","Pep Rally","Spirit Week","Homecoming","Prom","Graduation","Diploma","Class Ring","Letterman Jacket","School Mascot","School Song","Pledge","Morning Announcement","Fire Drill","Snow Day"],
+"Things That Are Cold": ["Ice","Snow","Glacier","Iceberg","Frozen Lake","Ice Cream","Popsicle","Smoothie","Iced Tea","Cold Brew","Slushie","Frozen Yogurt","Sorbet","Gelato","Ice Cube","Freezer","Refrigerator","Air Conditioning","Winter","Blizzard","Snowflake","Frost","Hail","Sleet","North Pole","South Pole","Antarctica","Arctic","Tundra","Permafrost","Igloo","Cold Shower","Swimming Pool","Ocean Water","Mountain Stream","Cold Front","Wind Chill","Goosebumps","Shiver","Chills","Cold Hands","Cold Feet","Runny Nose","Frostbite","Hypothermia","Ice Bath","Cryotherapy","Liquid Nitrogen","Dry Ice","Cold Snap"],
+"Things That Are Hot": ["Sun","Fire","Lava","Volcano","Hot Spring","Geyser","Desert","Sauna","Steam Room","Hot Tub","Oven","Stove","Grill","Campfire","Candle","Match","Lighter","Blowtorch","Welding","Soldering Iron","Iron","Hair Dryer","Curling Iron","Flat Iron","Radiator","Heater","Fireplace","Furnace","Exhaust Pipe","Engine","Coffee","Tea","Soup","Chili","Hot Sauce","Jalapeño","Habanero","Ghost Pepper","Cayenne","Wasabi","Mustard","Horseradish","Ginger","Cinnamon","Hot Chocolate","Fever","Sunburn","Heat Stroke","Asphalt","Sand"],
+"Ocean & Sea": ["Pacific Ocean","Atlantic Ocean","Indian Ocean","Arctic Ocean","Southern Ocean","Mediterranean Sea","Caribbean Sea","South China Sea","Red Sea","Black Sea","Coral Reef","Kelp Forest","Hydrothermal Vent","Ocean Trench","Mariana Trench","Continental Shelf","Abyssal Plain","Mid-Ocean Ridge","Seamount","Atoll","Lagoon","Estuary","Bay","Gulf","Strait","Channel","Sound","Fjord","Inlet","Cove","Tide","Current","Wave","Tsunami","Whirlpool","Maelstrom","Upwelling","Thermocline","Bioluminescence","Plankton","Phytoplankton","Zooplankton","Krill","Seaweed","Kelp","Sea Grass","Coral","Sponge","Barnacle","Sea Anemone"],
+"Rodents & Small Mammals": ["Mouse","Rat","Hamster","Gerbil","Guinea Pig","Chinchilla","Ferret","Hedgehog","Sugar Glider","Rabbit","Bunny","Squirrel","Chipmunk","Prairie Dog","Groundhog","Beaver","Porcupine","Capybara","Marmot","Vole","Shrew","Mole","Opossum","Raccoon","Skunk","Weasel","Stoat","Mink","Otter","Badger","Wolverine","Fisher","Marten","Mongoose","Meerkat","Lemming","Dormouse","Agouti","Pika","Degu","Jerboa","Nutria","Coypu","Chinchilla","Viscacha","Patagonian Mara","Rock Hyrax","Tenrec","Armadillo","Pangolin"],
+"Electronics": ["Smartphone","Laptop","Tablet","Desktop","Monitor","Keyboard","Mouse","Headphones","Earbuds","Speaker","Microphone","Webcam","Router","Modem","Hard Drive","SSD","Flash Drive","Memory Card","Processor","Graphics Card","Motherboard","Power Supply","Battery","Charger","Cable","Adapter","Dock","Hub","Smart Watch","Fitness Tracker","Smart TV","Streaming Stick","Game Console","Controller","VR Headset","Drone","Action Camera","Digital Camera","E-Reader","Smart Speaker","Smart Display","Smart Thermostat","Smart Lock","Smart Light","Robot Vacuum","3D Printer","Projector","Scanner","Printer","Calculator"],
+"Soup Types": ["Chicken Noodle","Tomato","French Onion","Clam Chowder","Minestrone","Vegetable","Beef Stew","Chili","Gumbo","Jambalaya","Bisque","Consommé","Gazpacho","Vichyssoise","Borscht","Pho","Ramen","Miso","Wonton","Hot and Sour","Egg Drop","Tom Yum","Tom Kha","Mulligatawny","Lentil","Split Pea","Bean","Tortilla Soup","Pozole","Menudo","Avgolemono","Ribollita","Cioppino","Bouillabaisse","Manhattan Clam","New England Clam","Corn Chowder","Potato Leek","Broccoli Cheddar","Cream of Mushroom","Cream of Chicken","Cream of Celery","Butternut Squash","Pumpkin","Carrot Ginger","Chicken Tortilla","Italian Wedding","Matzo Ball","Oxtail","Lobster Bisque"],
+"Things in a Car": ["Steering Wheel","Dashboard","Speedometer","Tachometer","Fuel Gauge","Odometer","GPS","Radio","AC","Heater","Seat Belt","Airbag","Rearview Mirror","Side Mirror","Turn Signal","Headlights","Tail Lights","Brake Lights","Windshield","Windshield Wipers","Horn","Gear Shift","Clutch","Brake Pedal","Gas Pedal","Parking Brake","Cup Holder","Glove Box","Center Console","Sun Visor","Trunk","Hood","Bumper","Fender","Tire","Wheel","Hubcap","Exhaust Pipe","Muffler","Engine","Battery","Alternator","Radiator","Transmission","Suspension","Shock Absorber","Door Handle","Window","Key","Ignition"],
+"Sounds of Nature": ["Thunderclap","Rain on Roof","Babbling Brook","Ocean Waves","Waterfall","Wind in Trees","Rustling Leaves","Crackling Fire","Birdsong","Robin Singing","Owl Hooting","Crow Cawing","Woodpecker","Cicada","Cricket Chirping","Frog Croaking","Wolf Howling","Coyote","Lion Roaring","Elephant Trumpeting","Whale Song","Dolphin Click","Bee Buzzing","Mosquito","Fly","Seagull","Loon Call","Goose Honk","Duck Quack","Horse Neigh","Cow Moo","Sheep Baa","Rooster Crow","Pig Oink","Cat Purr","Dog Bark","Rattlesnake","Hissing","Monkey Chatter","Parrot Squawk","Bear Growl","Deer Grunt","Moose Call","Eagle Screech","Hawk Cry","Dove Coo","Hummingbird Wing","Rain on Leaves","Hail on Window","Thunder Roll"],
+"Board Game Pieces": ["Die","Dice","Card","Token","Pawn","Bishop","Knight","Rook","Queen","King","Checker","Domino","Tile","Chip","Counter","Marble","Ball","Spinner","Timer","Hourglass","Score Pad","Pencil","Board","Game Piece","Meeple","Resource Cube","Victory Point","Money","Property Card","Chance Card","Community Chest","Hotels","Houses","Railroad","Utility","Jail","Free Parking","Go","Battleship","Submarine","Destroyer","Cruiser","Aircraft Carrier","Letter Tile","Rack","Draw Pile","Discard Pile","Hand","Deck","Rule Book"],
+"Natural Disasters": ["Earthquake","Tsunami","Volcano","Eruption","Hurricane","Typhoon","Cyclone","Tornado","Twister","Flood","Flash Flood","Mudslide","Landslide","Avalanche","Blizzard","Ice Storm","Drought","Wildfire","Bushfire","Forest Fire","Sinkhole","Dust Storm","Sandstorm","Heat Wave","Cold Wave","Hailstorm","Derecho","Waterspout","Firestorm","Lahar","Pyroclastic Flow","Lava Flow","Tidal Wave","Storm Surge","Coastal Erosion","Permafrost Thaw","Glacier Calving","Dam Break","Levee Failure","Ground Subsidence","Liquefaction","Aftershock","Tremor","Seismic Wave","Fault Line","Tectonic Plate","Magma","Ash Cloud","Lightning Strike","Monsoon Flood"],
+"Things Made of Wood": ["Table","Chair","Desk","Bookshelf","Bed Frame","Door","Window Frame","Floor","Staircase","Railing","Fence","Deck","Porch","Pergola","Gazebo","Tree House","Log Cabin","Barn","Shed","Birdhouse","Doghouse","Toy Block","Puzzle","Chess Piece","Cutting Board","Spoon","Bowl","Rolling Pin","Chopsticks","Pencil","Ruler","Baseball Bat","Cricket Bat","Hockey Stick","Guitar","Violin","Drum","Canoe","Paddle","Oar","Barrel","Crate","Pallet","Corkscrew Handle","Picture Frame","Easel","Ladder","Wagon","Rocking Horse","Walking Stick"],
+"NBA Teams": ["Lakers","Celtics","Warriors","Bulls","Heat","Knicks","Nets","76ers","Bucks","Suns","Nuggets","Mavericks","Clippers","Rockets","Spurs","Raptors","Timberwolves","Thunder","Pelicans","Kings","Grizzlies","Hawks","Cavaliers","Pacers","Trail Blazers","Jazz","Wizards","Hornets","Pistons","Magic","Blazers","Lakers Legacy","Dream Team","All-Stars","MVP Award","Finals","Playoff","Draft Pick","Free Agent","Trade","Slam Dunk","Three Pointer","Free Throw","Assist","Rebound","Block","Steal","Turnover","Double Dribble","Traveling"],
+"NFL Teams": ["Chiefs","Eagles","Cowboys","49ers","Bills","Dolphins","Ravens","Bengals","Lions","Packers","Vikings","Bears","Chargers","Broncos","Raiders","Jets","Patriots","Steelers","Browns","Texans","Colts","Jaguars","Titans","Commanders","Giants","Seahawks","Rams","Cardinals","Falcons","Saints","Buccaneers","Panthers","Super Bowl","Touchdown","Field Goal","Interception","Fumble","Punt","Kickoff","Quarterback","Running Back","Wide Receiver","Tight End","Linebacker","Cornerback","Safety","Offensive Line","Defensive Line","Coach","Referee"],
+"Carnival Foods": ["Funnel Cake","Corn Dog","Cotton Candy","Caramel Apple","Candy Apple","Kettle Corn","Turkey Leg","Fried Oreos","Fried Twinkies","Deep Fried Butter","Churro","Elephant Ear","Pretzel","Loaded Nachos","Pulled Pork Sandwich","BBQ Ribs","Sausage on a Stick","Pizza on a Stick","Cheese on a Stick","Fried Pickles","Fried Mac and Cheese","Blooming Onion","Corn on the Cob","Fry Bread","Indian Taco","Gyro","Lemonade","Slushie","Snow Cone","Shaved Ice","Root Beer Float","Milkshake","Smoothie","Dippin' Dots","Ice Cream Sandwich","Chocolate Covered Bacon","Fried Cheesecake","Fried Ice Cream","Waffle Fries","Loaded Fries","Walking Taco","Tornado Potato","Spiral Fries","Poutine","Mini Donuts","Zeppole","Beignet","Sopapilla","Fried Dough","Banana Foster"],
+"Volcanoes": ["Mount Vesuvius","Mount Etna","Mount Fuji","Kilauea","Mauna Loa","Mount St. Helens","Mount Pinatubo","Krakatoa","Eyjafjallajökull","Mount Tambora","Mount Rainier","Mount Shasta","Mount Hood","Mount Baker","Yellowstone","Stromboli","Sakurajima","Mount Merapi","Popocatépetl","Cotopaxi","Chimborazo","Mount Erebus","Mount Kilimanjaro","Nyiragongo","Ol Doinyo Lengai","Taal","Aso","Nevado del Ruiz","Mount Pelée","Santorini","Erta Ale","Mount Bromo","Semeru","Agung","Rinjani","Sinabung","Tungurahua","Villarrica","Osorno","Arenal","Masaya","Telica","Pacaya","Fuego","Poás","Irazu","La Soufrière","Montserrat","White Island","Whakaari"],
+"National Parks": ["Yellowstone","Grand Canyon","Yosemite","Zion","Glacier","Rocky Mountain","Grand Teton","Acadia","Great Smoky Mountains","Olympic","Arches","Canyonlands","Bryce Canyon","Capitol Reef","Joshua Tree","Death Valley","Sequoia","Kings Canyon","Redwood","Crater Lake","Mount Rainier","Denali","Everglades","Big Bend","Badlands","Mesa Verde","Petrified Forest","Saguaro","Carlsbad Caverns","White Sands","Haleakala","Hawaii Volcanoes","Mammoth Cave","Hot Springs","Wind Cave","Theodore Roosevelt","North Cascades","Lassen Volcanic","Channel Islands","Pinnacles","Congaree","Dry Tortugas","Biscayne","Virgin Islands","American Samoa","Voyageurs","Isle Royale","Kenai Fjords","Wrangell-St. Elias","Gates of the Arctic"],
+"Wedding Things": ["Bride","Groom","Wedding Dress","Tuxedo","Veil","Bouquet","Boutonnière","Ring","Wedding Band","Engagement Ring","Altar","Aisle","Flower Girl","Ring Bearer","Best Man","Maid of Honor","Bridesmaid","Groomsman","Usher","Officiant","Vows","First Dance","Father-Daughter Dance","Wedding Cake","Champagne Toast","Reception","Ceremony","Rehearsal Dinner","Bridal Shower","Bachelor Party","Bachelorette Party","Save the Date","Invitation","RSVP","Seating Chart","Table Number","Centerpiece","Guest Book","Gift Registry","Thank You Card","Honeymoon","Getaway Car","Confetti","Rice","Sparklers","Photo Booth","DJ","Band","Photographer","Videographer"],
+"Knots": ["Overhand Knot","Square Knot","Bowline","Clove Hitch","Sheet Bend","Figure Eight","Fisherman's Knot","Surgeon's Knot","Slip Knot","Half Hitch","Timber Hitch","Trucker's Hitch","Taut Line Hitch","Rolling Hitch","Constrictor Knot","Prusik Knot","Blake's Hitch","Cleat Hitch","Anchor Bend","Ashley's Stopper","Diamond Knot","Monkey Fist","Turk's Head","Celtic Knot","Macramé","Sailor's Knot","Love Knot","Gordian Knot","Lasso","Noose","Hangman's Knot","Cat's Paw","Sheep Shank","Butterfly Knot","Alpine Butterfly","Water Knot","Tape Knot","Ring Bend","Double Fisherman's","Triple Fisherman's","Bowline on a Bight","Spanish Bowline","Running Bowline","French Bowline","Portuguese Bowline","Zeppelin Bend","Carrick Bend","Hunter's Bend","Vice Versa","Matthew Walker"],
+"Fashion Decades": ["1920s Flapper","1930s Hollywood Glamour","1940s Wartime Utility","1950s Full Skirts","1960s Mod","1970s Disco","1980s Power Suit","1990s Grunge","2000s Y2K","2010s Athleisure","2020s Cottagecore","Jazz Age","Art Deco Fashion","Swing Era","Post-War Fashion","Rock and Roll Style","Beatnik","Hippie","Punk","New Wave","Preppy","Hip Hop Fashion","Minimalism","Maximalism","Streetwear","Fast Fashion","Sustainable Fashion","Haute Couture","Ready-to-Wear","Avant-Garde","Boho Chic","Normcore","Dark Academia","Light Academia","Coastal Grandmother","Quiet Luxury","Old Money","Clean Girl","Mob Wife","Barbiecore","Gorpcore","Balletcore","Regencycore","Indie Sleaze","Blokette","Coquette","Tomato Girl","Vanilla Girl","That Girl","Eclectic Grandpa"],
+"Things You Find at the Beach": ["Seashell","Sand Dollar","Starfish","Sea Glass","Driftwood","Coral","Crab","Hermit Crab","Jellyfish","Seaweed","Kelp","Pebble","Rock","Tide Pool","Sand Flea","Sand Crab","Clam","Mussel","Oyster","Conch","Whelk","Sea Urchin","Barnacle","Anemone","Pelican","Seagull","Sandpiper","Plover","Tern","Cormorant","Minnow","Anchovy","Stingray","Dolphin","Whale","Sea Lion","Seal","Shark Tooth","Coconut","Palm Frond","Dune Grass","Beach Rose","Sea Oat","Mangrove Root","Message in Bottle","Fishing Lure","Lost Sunglasses","Flip Flop","Sand Castle","Buried Treasure"],
+"Playground Equipment": ["Swing","Slide","Seesaw","Merry-Go-Round","Monkey Bars","Climbing Wall","Jungle Gym","Sandbox","Spring Rider","Tire Swing","Rope Swing","Rope Bridge","Balance Beam","Fireman's Pole","Tunnel","Tube Slide","Spiral Slide","Wave Slide","Double Slide","Teeter-Totter","Zip Line","Climbing Net","Rock Wall","Stepping Stones","Hopscotch","Four Square Court","Basketball Hoop","Tetherball","Kickball Field","Baseball Diamond","Soccer Goal","Picnic Table","Bench","Water Fountain","Trash Can","Shade Structure","Rubber Mulch","Wood Chips","Fence","Gate","Path","Garden","Bird Feeder","Flag Pole","Bike Rack","Parking Lot","Restroom","Sign","Map","Pavilion"],
+"Things in a Wallet": ["Cash","Coins","Credit Card","Debit Card","ID Card","Driver's License","Student ID","Library Card","Insurance Card","Health Card","Loyalty Card","Gift Card","Business Card","Transit Card","Membership Card","Gym Card","Rewards Card","Stamp Card","Photo","Family Photo","Receipt","Coupon","Ticket Stub","Concert Ticket","Movie Ticket","Lottery Ticket","Raffle Ticket","Boarding Pass","Hotel Key Card","Sticky Note","Shopping List","Emergency Contact","Blood Type Card","Organ Donor Card","Social Security Card","Voter Registration","Parking Ticket","Band-Aid","Bobby Pin","Safety Pin","Paper Clip","Rubber Band","Gum Wrapper","Fortune Cookie Paper","Love Note","Pressed Flower","Lucky Penny","Prayer Card","Bookmark","Business Card"],
+"Things in a Purse": ["Wallet","Phone","Keys","Lipstick","Lip Balm","Compact Mirror","Sunglasses","Hand Sanitizer","Tissues","Gum","Mints","Pen","Notepad","Hair Tie","Bobby Pins","Hair Brush","Comb","Perfume","Lotion","Tampons","Pain Reliever","Bandages","Snack Bar","Water Bottle","Earbuds","Charger","Portable Battery","Umbrella","Breath Spray","Eye Drops","Contact Lens Case","Nail File","Nail Clippers","Tweezers","Floss","Toothpick","Wet Wipes","Stain Remover","Sewing Kit","Safety Pin","Paper Clip","Rubber Band","Receipt","Coupon","Shopping List","Loyalty Card","Gift Card","Business Card","Ticket","Parking Pass"],
+"Famous Scientists": ["Albert Einstein","Isaac Newton","Marie Curie","Charles Darwin","Nikola Tesla","Galileo Galilei","Stephen Hawking","Neil deGrasse Tyson","Carl Sagan","Richard Feynman","Niels Bohr","Max Planck","Werner Heisenberg","Erwin Schrödinger","James Maxwell","Michael Faraday","Louis Pasteur","Alexander Fleming","Rosalind Franklin","James Watson","Francis Crick","Gregor Mendel","Barbara McClintock","Rachel Carson","Jane Goodall","Alan Turing","Ada Lovelace","Grace Hopper","Tim Berners-Lee","Linus Pauling","Robert Oppenheimer","Enrico Fermi","Archimedes","Pythagoras","Copernicus","Kepler","Hubble","Vera Rubin","Katherine Johnson","Mae Jemison","Thomas Edison","Benjamin Franklin","Antoine Lavoisier","Dmitri Mendeleev","Alfred Nobel","Jonas Salk","Alexander Bell","Wright Brothers","Leonardo da Vinci","Aristotle"],
+"Things Under the Sea": ["Coral Reef","Shipwreck","Treasure Chest","Sunken City","Deep Sea Vent","Underwater Cave","Kelp Forest","Seagrass Bed","Whale Skeleton","Submarine","Diving Bell","Anchor","Chain","Cannon","Pirate Ship","Fishing Net","Crab Trap","Lobster Pot","Buoy","Cable","Pipeline","Oil Rig Foundation","Statue","Ruins","Artifact","Pottery","Amphora","Gold Coins","Pearl","Oyster Bed","Sponge Garden","Anemone Garden","Sea Fan","Brain Coral","Staghorn Coral","Sea Cucumber","Sand Dollar","Sea Star","Brittle Star","Crinoid","Nudibranch","Sea Slug","Moray Eel","Octopus Den","Seahorse","Pipefish","Lionfish","Manta Ray","Whale Shark","Giant Squid"],
+"Bathroom Items": ["Toothbrush","Toothpaste","Floss","Mouthwash","Soap","Shampoo","Conditioner","Body Wash","Loofah","Sponge","Washcloth","Towel","Bath Mat","Shower Curtain","Toilet","Toilet Paper","Plunger","Toilet Brush","Sink","Faucet","Mirror","Medicine Cabinet","Razor","Shaving Cream","Deodorant","Perfume","Cologne","Hair Dryer","Curling Iron","Flat Iron","Brush","Comb","Hair Ties","Bobby Pins","Tweezers","Nail Clippers","Nail File","Cotton Balls","Cotton Swabs","Band-Aids","Thermometer","Scale","Trash Can","Hamper","Robe","Slippers","Candle","Air Freshener","Plunger","Bath Bomb"],
+"Types of Clouds": ["Cumulus","Stratus","Cirrus","Cumulonimbus","Nimbostratus","Altostratus","Altocumulus","Cirrostratus","Cirrocumulus","Stratocumulus","Fog","Mist","Mammatus","Lenticular","Shelf Cloud","Wall Cloud","Funnel Cloud","Contrail","Noctilucent","Nacreous","Pileus","Velum","Pannus","Castellanus","Floccus","Fibratus","Uncinus","Spissatus","Nebulosus","Opacus","Translucidus","Perlucidus","Undulatus","Radiatus","Lacunosus","Duplicatus","Murus","Cauda","Fluctus","Volutus","Asperitas","Cavum","Roll Cloud","Banner Cloud","Cap Cloud","Orographic Cloud","Pyrocumulus","Anvil Cloud","Towering Cumulus","Virga"],
+"Seasons & Holidays": ["Spring","Summer","Fall","Winter","New Year's Day","Valentine's Day","St. Patrick's Day","Easter","April Fools","Earth Day","Cinco de Mayo","Mother's Day","Memorial Day","Father's Day","Independence Day","Labor Day","Halloween","Veterans Day","Thanksgiving","Hanukkah","Christmas","Kwanzaa","Boxing Day","New Year's Eve","Groundhog Day","Presidents Day","Mardi Gras","Ash Wednesday","Palm Sunday","Good Friday","Passover","Ramadan","Eid al-Fitr","Eid al-Adha","Diwali","Chinese New Year","Lunar New Year","Juneteenth","Indigenous Peoples Day","Columbus Day","Martin Luther King Day","Super Bowl Sunday","Pi Day","Tax Day","Summer Solstice","Winter Solstice","Spring Equinox","Fall Equinox","Black Friday","Cyber Monday"],
+"Shapes": ["Circle","Square","Triangle","Rectangle","Oval","Diamond","Pentagon","Hexagon","Octagon","Star","Heart","Crescent","Cross","Arrow","Spiral","Helix","Cube","Sphere","Cone","Cylinder","Pyramid","Prism","Torus","Tetrahedron","Dodecahedron","Icosahedron","Trapezoid","Parallelogram","Rhombus","Kite","Semicircle","Quarter Circle","Annulus","Ellipse","Parabola","Hyperbola","Möbius Strip","Klein Bottle","Fractal","Mandelbrot","Koch Snowflake","Sierpinski Triangle","Golden Spiral","Fibonacci Spiral","Infinity Symbol","Vesica Piscis","Trefoil","Quatrefoil","Lemniscate","Cardioid"],
+"Things in a Park": ["Bench","Fountain","Pond","Lake","Path","Trail","Bridge","Gazebo","Pavilion","Playground","Swing Set","Slide","Sandbox","Basketball Court","Tennis Court","Baseball Diamond","Soccer Field","Picnic Table","Barbecue Grill","Trash Can","Recycling Bin","Dog Park","Leash","Frisbee","Kite","Ball","Bicycle","Jogger","Walker","Stroller","Squirrel","Duck","Goose","Pigeon","Robin","Blue Jay","Butterfly","Bee","Ant Hill","Flower Bed","Garden","Tree","Oak","Maple","Willow","Bird Feeder","Birdhouse","Statue","Flag Pole","Water Fountain"],
+"Cleaning Supplies": ["Broom","Mop","Dustpan","Vacuum","Sponge","Scrub Brush","Bucket","Spray Bottle","Paper Towel","Rag","Microfiber Cloth","Feather Duster","Lint Roller","Rubber Gloves","Bleach","Disinfectant","All-Purpose Cleaner","Glass Cleaner","Bathroom Cleaner","Kitchen Cleaner","Floor Cleaner","Dish Soap","Laundry Detergent","Fabric Softener","Dryer Sheet","Stain Remover","Carpet Cleaner","Oven Cleaner","Drain Cleaner","Toilet Bowl Cleaner","Toilet Brush","Plunger","Trash Bag","Recycling Bag","Dustbin","Compost Bin","Air Freshener","Candle","Deodorizer","Enzyme Cleaner","Steel Wool","Magic Eraser","Scrub Pad","Squeegee","Pressure Washer","Steam Cleaner","Hand Sanitizer","Wipes","Polish","Duster"],
+"Things That Bounce": ["Basketball","Tennis Ball","Bouncy Ball","Rubber Ball","Soccer Ball","Volleyball","Handball","Racquetball","Squash Ball","Ping Pong Ball","Golf Ball","Cricket Ball","Lacrosse Ball","Dodgeball","Kickball","Yoga Ball","Exercise Ball","Medicine Ball","Beach Ball","Balloon","Trampoline","Pogo Stick","Spring","Bungee Cord","Rubber Band","Super Ball","Bouncy Castle","Moon Bounce","Ball Pit Ball","Marble","Acorn","Hailstone","Egg Drop","Coin","Dice","Jack Ball","Hacky Sack","Stress Ball","Foam Ball","Nerf Ball","Water Balloon","Splat Ball","Pudding","Jello","Kangaroo","Frog","Rabbit","Flea","Cricket","Grasshopper"],
+"Types of Stores": ["Grocery Store","Supermarket","Convenience Store","Gas Station","Pharmacy","Drugstore","Department Store","Clothing Store","Shoe Store","Jewelry Store","Bookstore","Toy Store","Pet Store","Electronics Store","Hardware Store","Home Improvement","Furniture Store","Appliance Store","Sporting Goods","Outdoor Store","Music Store","Art Supply","Craft Store","Fabric Store","Thrift Store","Consignment Shop","Antique Store","Vintage Shop","Dollar Store","Discount Store","Warehouse Club","Outlet Store","Boutique","Mall","Shopping Center","Strip Mall","Farmers Market","Flea Market","Swap Meet","Bazaar","Florist","Bakery","Butcher Shop","Fish Market","Deli","Cheese Shop","Wine Shop","Liquor Store","Candy Store","Ice Cream Shop"],
+"Types of Rain": ["Drizzle","Light Rain","Moderate Rain","Heavy Rain","Downpour","Deluge","Cloudburst","Shower","Sun Shower","Thundershower","Rainstorm","Thunderstorm","Monsoon","Tropical Rain","Freezing Rain","Sleet","Ice Pellets","Graupel","Hail","Mist","Fog","Sprinkle","Spit","Squall","Cat and Dogs","Bucket Rain","Sheets of Rain","Driving Rain","Sideways Rain","Wind-Driven Rain","Acid Rain","Rain Shadow","Orographic Rain","Convective Rain","Frontal Rain","Cyclonic Rain","Virga","Phantom Rain","Petrichor","Rain Smell","Rainbow","Double Rainbow","Rain Puddle","Rain Drop","Rain Barrel","Rain Gauge","Rain Coat","Rain Boot","Umbrella","Poncho"],
+"Dessert Toppings": ["Whipped Cream","Hot Fudge","Caramel Sauce","Chocolate Sauce","Strawberry Sauce","Butterscotch","Marshmallow","Sprinkles","Rainbow Sprinkles","Chocolate Sprinkles","Crushed Oreos","Cookie Crumbs","Graham Cracker","Brownie Bits","Candy Bar Pieces","M&Ms","Gummy Bears","Maraschino Cherry","Fresh Strawberry","Fresh Banana","Blueberries","Raspberries","Peach Slices","Mango","Pineapple","Coconut Flakes","Chopped Nuts","Peanuts","Almonds","Walnuts","Pecans","Pistachios","Granola","Cereal","Waffle Cone Pieces","Mochi","Boba","Chocolate Chips","White Chocolate","Peanut Butter","Nutella","Honey","Maple Syrup","Cinnamon","Powdered Sugar","Edible Glitter","Cotton Candy","Candy Floss","Meringue","Toffee Bits"]
+};
+
+/* ==========================================
+   GAME STATE
+   ========================================== */
+let state = {
+  players: [],
+  selectedCategory: null,
+  secretWord: null,
+  imposterIndex: -1,
+  currentPlayerIndex: 0,
+  gamePhase: 'setup',
+  favorites: JSON.parse(localStorage.getItem('imp_favorites') || '[]'),
+  recentCategories: JSON.parse(localStorage.getItem('imp_recent') || '[]'),
+  settings: JSON.parse(localStorage.getItem('imp_settings') || '{"theme":"dark","sound":false,"animations":true,"haptic":false,"ai":false,"ollamaUrl":"http://localhost:11434","ollamaModel":"llama3"}'),
+  stats: JSON.parse(localStorage.getItem('imp_stats') || '{"gamesPlayed":0,"uniquePlayers":[],"categoryUsage":{},"imposterCounts":{},"currentStreak":0}')
+};
+
+/* ==========================================
+   INITIALIZATION
+   ========================================== */
+function init() {
+  applyTheme(state.settings.theme);
+  updateSettingsUI();
+  renderCategoryGrid();
+  renderLibrary();
+  updateStats();
+}
+
+/* ==========================================
+   THEME MANAGEMENT
+   ========================================== */
+function applyTheme(t) {
+  if (t === 'system') {
+    const prefersDark = window.matchMedia('(prefers-color-scheme:dark)').matches;
+    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', t);
+  }
+}
+
+function setTheme(t) {
+  state.settings.theme = t;
+  applyTheme(t);
+  saveSettings();
+  updateSettingsUI();
+}
+
+/* ==========================================
+   SETTINGS
+   ========================================== */
+function updateSettingsUI() {
+  document.querySelectorAll('[data-theme-btn]').forEach(el => {
+    el.classList.toggle('active', el.dataset.themeBtn === state.settings.theme);
+  });
+  const s = state.settings;
+  setToggle('toggle-sound', s.sound);
+  setToggle('toggle-anim', s.animations);
+  setToggle('toggle-haptic', s.haptic);
+  setToggle('toggle-ai', s.ai);
+  const aiPanel = document.getElementById('ai-settings');
+  if (aiPanel) aiPanel.style.display = s.ai ? 'flex' : 'none';
+  if (document.getElementById('ollama-url')) document.getElementById('ollama-url').value = s.ollamaUrl;
+  if (document.getElementById('ollama-model')) document.getElementById('ollama-model').value = s.ollamaModel;
+}
+
+function setToggle(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('active', val);
+}
+
+function toggleSetting(key, el) {
+  state.settings[key] = !state.settings[key];
+  el.classList.toggle('active');
+  saveSettings();
+  haptic();
+}
+
+function toggleAI(el) {
+  state.settings.ai = !state.settings.ai;
+  el.classList.toggle('active');
+  document.getElementById('ai-settings').style.display = state.settings.ai ? 'flex' : 'none';
+  saveSettings();
+  haptic();
+}
+
+function saveSettings() {
+  state.settings.ollamaUrl = document.getElementById('ollama-url')?.value || state.settings.ollamaUrl;
+  state.settings.ollamaModel = document.getElementById('ollama-model')?.value || state.settings.ollamaModel;
+  localStorage.setItem('imp_settings', JSON.stringify(state.settings));
+}
+
+/* ==========================================
+   HAPTIC / SOUND
+   ========================================== */
+function haptic() {
+  if (state.settings.haptic && navigator.vibrate) navigator.vibrate(10);
+}
+
+function playSound(type) {
+  if (!state.settings.sound) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  g.gain.value = 0.1;
+  if (type === 'tap') { o.frequency.value = 600; o.type = 'sine'; }
+  else if (type === 'reveal') { o.frequency.value = 440; o.type = 'triangle'; }
+  else if (type === 'danger') { o.frequency.value = 200; o.type = 'sawtooth'; }
+  else if (type === 'success') { o.frequency.value = 800; o.type = 'sine'; }
+  o.start(); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+  o.stop(ctx.currentTime + 0.2);
+}
+
+/* ==========================================
+   SCREEN NAVIGATION
+   ========================================== */
+function showScreen(id) {
+  haptic(); playSound('tap');
+  const screens = document.querySelectorAll('.screen');
+  screens.forEach(s => {
+    if (s.classList.contains('active')) {
+      s.classList.add('exit');
+      s.classList.remove('active');
+    }
+  });
+  setTimeout(() => {
+    screens.forEach(s => s.classList.remove('exit'));
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+  }, state.settings.animations ? 200 : 10);
+}
+
+/* ==========================================
+   PLAYER MANAGEMENT
+   ========================================== */
+function addPlayer() {
+  const input = document.getElementById('player-input');
+  const name = input.value.trim();
+  if (!name) { input.style.animation = 'shake .4s'; setTimeout(() => input.style.animation = '', 400); return; }
+  if (state.players.length >= 10) { showToast('Maximum 10 players!'); return; }
+  if (state.players.includes(name)) { showToast('Name already exists!'); return; }
+  state.players.push(name);
+  input.value = '';
+  input.focus();
+  renderPlayers();
+  haptic(); playSound('tap');
+}
+
+function removePlayer(i) {
+  state.players.splice(i, 1);
+  renderPlayers();
+  haptic();
+}
+
+function shufflePlayers() {
+  for (let i = state.players.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [state.players[i], state.players[j]] = [state.players[j], state.players[i]];
+  }
+  renderPlayers();
+  haptic(); playSound('success');
+}
+
+function renderPlayers() {
+  const list = document.getElementById('player-list');
+  const colors = ['#7c3aed','#6366f1','#ec4899','#f59e0b','#22c55e','#06b6d4','#ef4444','#8b5cf6','#14b8a6','#f97316'];
+  list.innerHTML = state.players.map((p, i) => `
+    <div class="player-tag">
+      <div style="width:36px;height:36px;border-radius:50%;background:${colors[i % colors.length]};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0">${p[0].toUpperCase()}</div>
+      <span style="flex:1;font-weight:600">${esc(p)}</span>
+      <span style="font-size:12px;color:var(--text2)">Player ${i + 1}</span>
+      <button class="btn btn-icon btn-secondary" style="width:32px;height:32px;font-size:14px" onclick="removePlayer(${i})">✕</button>
+    </div>
+  `).join('');
+  const label = document.getElementById('player-count-label');
+  label.textContent = `${state.players.length}/10 players`;
+  document.getElementById('btn-continue-players').disabled = state.players.length < 3;
+}
+
+/* ==========================================
+   CATEGORY MANAGEMENT
+   ========================================== */
+let catFilter = 'all';
+
+function goToCategories() {
+  if (state.players.length < 3) { showToast('Need at least 3 players!'); return; }
+  showScreen('screen-categories');
+  renderCategoryGrid();
+}
+
+function setCatFilter(el, filter) {
+  catFilter = filter;
+  document.querySelectorAll('[data-filter]').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  filterCategories();
+}
+
+function filterCategories() {
+  renderCategoryGrid();
+}
+
+function renderCategoryGrid() {
+  const search = (document.getElementById('cat-search')?.value || '').toLowerCase();
+  const grid = document.getElementById('category-grid');
+  let cats = Object.keys(WORD_PACKS);
+  if (catFilter === 'favorites') cats = cats.filter(c => state.favorites.includes(c));
+  else if (catFilter === 'recent') cats = state.recentCategories.filter(c => WORD_PACKS[c]);
+  if (search) cats = cats.filter(c => c.toLowerCase().includes(search));
+  grid.innerHTML = cats.map(c => `
+    <div class="category-card ${state.selectedCategory === c ? 'selected' : ''}" onclick="selectCategory('${esc(c)}')">
+      <span class="fav-btn ${state.favorites.includes(c) ? 'faved' : ''}" onclick="event.stopPropagation();toggleFav('${esc(c)}')">${state.favorites.includes(c) ? '⭐' : '☆'}</span>
+      <div style="font-size:22px;margin-bottom:6px">${getCatEmoji(c)}</div>
+      <div>${esc(c)}</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:4px">${WORD_PACKS[c].length} words</div>
+    </div>
+  `).join('');
+  if (cats.length === 0) grid.innerHTML = '<p style="text-align:center;color:var(--text2);grid-column:1/-1;padding:40px">No categories found</p>';
+}
+
+function renderLibrary() {
+  const totalWords = Object.values(WORD_PACKS).reduce((a, b) => a + b.length, 0);
+  const libCount = document.getElementById('lib-count');
+  if (libCount) libCount.textContent = `${Object.keys(WORD_PACKS).length} categories • ${totalWords.toLocaleString()} words`;
+  filterLibrary();
+}
+
+function filterLibrary() {
+  const search = (document.getElementById('lib-search')?.value || '').toLowerCase();
+  const grid = document.getElementById('library-grid');
+  let cats = Object.keys(WORD_PACKS);
+  if (search) cats = cats.filter(c => c.toLowerCase().includes(search));
+  grid.innerHTML = cats.map(c => `
+    <div class="category-card" onclick="showCategoryDetail('${esc(c)}')">
+      <div style="font-size:22px;margin-bottom:6px">${getCatEmoji(c)}</div>
+      <div>${esc(c)}</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:4px">${WORD_PACKS[c].length} words</div>
+    </div>
+  `).join('');
+}
+
+function showCategoryDetail(cat) {
+  const words = WORD_PACKS[cat] || [];
+  const modal = document.getElementById('modal-content');
+  modal.innerHTML = `
+    <h3 style="font-size:20px;font-weight:700;margin-bottom:4px">${getCatEmoji(cat)} ${esc(cat)}</h3>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px">${words.length} words</p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:50vh;overflow-y:auto">
+      ${words.map(w => `<span class="chip" style="cursor:default;font-size:12px">${esc(w)}</span>`).join('')}
+    </div>
+    <button class="btn btn-secondary btn-block" onclick="closeModal()" style="margin-top:16px">Close</button>
+  `;
+  document.getElementById('modal-overlay').classList.add('active');
+}
+
+function selectCategory(cat) {
+  state.selectedCategory = cat;
+  renderCategoryGrid();
+  document.getElementById('btn-start-game').disabled = false;
+  haptic();
+}
+
+function randomCategory() {
+  const cats = Object.keys(WORD_PACKS);
+  const cat = cats[Math.floor(Math.random() * cats.length)];
+  selectCategory(cat);
+  haptic(); playSound('success');
+  showToast(`Selected: ${cat}`);
+}
+
+function toggleFav(cat) {
+  const idx = state.favorites.indexOf(cat);
+  if (idx > -1) state.favorites.splice(idx, 1);
+  else state.favorites.push(cat);
+  localStorage.setItem('imp_favorites', JSON.stringify(state.favorites));
+  renderCategoryGrid();
+  haptic();
+}
+
+function getCatEmoji(cat) {
+  const map = {"Animals":"🐾","Food":"🍕","Fast Food":"🍔","Countries":"🌍","Cities":"🏙️","Movies":"🎬","TV Shows":"📺","Cartoons":"🎨","Anime":"⛩️","Sports":"⚽","Olympic Sports":"🏅","Jobs":"💼","Professions":"🩺","Celebrities":"⭐","Historical Figures":"📜","Cars":"🚗","Brands":"🏷️","Video Games":"🎮","Minecraft":"⛏️","Roblox":"🟩","Pokemon":"🔴","Fortnite":"🔫","School Subjects":"📚","Musical Instruments":"🎵","Space":"🚀","Science":"🔬","Technology":"💻","Superheroes":"🦸","Villains":"🦹","Mythology":"⚡","Dinosaurs":"🦕","Ocean Life":"🐙","Birds":"🐦","Desserts":"🍰","Candy":"🍬","Restaurants":"🍽️","Streaming Services":"📱","Social Media":"📲","Memes":"😂","Internet Culture":"🌐","YouTubers":"▶️","TikTok Trends":"🎵","Board Games":"🎲","Books":"📖","Fantasy":"🧙","Magic":"✨","Weapons (Fictional)":"⚔️","Transportation":"🚂","Weather":"🌦️","Nature":"🌿","Architecture":"🏛️","Fruits":"🍎","Vegetables":"🥕","Drinks":"🥤","Colors":"🎨","Clothing":"👗","Shoes":"👟","Accessories":"💎","Cosmetics":"💄","Furniture":"🛋️","Kitchen Items":"🍳","Flowers":"🌸","Trees":"🌳","Insects":"🐛","Gems & Minerals":"💎","Musical Genres":"🎶","Dances":"💃","Hobbies":"🎯","Emotions":"💭","Mythical Creatures":"🐉","Halloween":"🎃","Christmas":"🎄","Toys":"🧸","Camping":"⛺","Beach":"🏖️","Circus":"🎪","Pirates":"🏴‍☠️","Space Exploration":"🛸","Fairy Tales":"👸","Zodiac":"♈","Ancient Egypt":"🏺","Wild West":"🤠","Cooking Methods":"👨‍🍳","Dog Breeds":"🐕","Cat Breeds":"🐈","World Cuisine":"🍜","Phobias":"😱","Art Styles":"🖼️","Currencies":"💰","Languages":"🗣️","Martial Arts":"🥋","Pasta Types":"🍝","Cheese Types":"🧀","Ice Cream Flavors":"🍦","Pizza Toppings":"🍕","Coffee Drinks":"☕","Workout Exercises":"💪","Yoga Poses":"🧘","Soccer Teams":"⚽","Supermarket Aisles":"🛒","School Supplies":"✏️","Amusement Park":"🎡","Airport":"✈️","Hospital":"🏥","Office":"🏢","Music Bands":"🎸","Comedy":"😄","Dance Styles":"🩰","Reptiles":"🦎","Farm Animals":"🐄","Snacks":"🍿","Sandwiches":"🥪","Breakfast":"🥞","Sauces":"🫗","Bread Types":"🍞","Spices & Herbs":"🌿","Cocktails":"🍸","TV Genres":"📺","Wonders of the World":"🗺️","Math Concepts":"🔢","Chemistry Elements":"⚗️","Body Parts":"🫀","Medical Conditions":"🩹","Occupations in Movies":"🎭","Cartoon Characters":"📺","Disney Characters":"🏰","Supermarket Products":"🛒","Home Appliances":"🏠","Garden":"🌱","Photography":"📷","Social Occasions":"🎉","Textures":"🧶","Things That Fly":"🪁","Things That Glow":"💡","Baby Items":"👶","Tools":"🔧","Musical Artists":"🎤","Things in a Classroom":"🏫","Fairy Tale Characters":"👑","Cocktail Ingredients":"🧊","Things at a Party":"🎈","Extreme Sports":"🏔️","Room Types":"🚪","Bag Types":"👜","Card Games":"🃏","Internet Slang":"💬","Vegetables Dishes":"🥗","Famous Buildings":"🏗️","Types of Weather Events":"⛈️","Things in Space":"🌌","Mobile Apps":"📲","Types of Music":"🎼","Winter Activities":"❄️","Summer Activities":"☀️","Famous Paintings":"🖼️","Breakfast Cereals":"🥣","Sounds":"🔊","Scary Things":"👻","Ancient Rome":"🏛️","Mythology Gods":"⚡","Ships & Boats":"🚢","Vegetables & Fruits Combos":"🥗","Hats & Headwear":"🎩","Pasta Dishes":"🍝","Hairstyles":"💇","Martial Arts Moves":"🥊","Things at School":"🏫","Things That Are Cold":"🥶","Things That Are Hot":"🔥","Ocean & Sea":"🌊","Rodents & Small Mammals":"🐹","Electronics":"🔌","Soup Types":"🍲","Things in a Car":"🚘","Sounds of Nature":"🎧","Board Game Pieces":"♟️","Natural Disasters":"🌋","Things Made of Wood":"🪵","NBA Teams":"🏀","NFL Teams":"🏈","Carnival Foods":"🎪","Volcanoes":"🌋","National Parks":"🏞️","Wedding Things":"💒","Knots":"🪢","Fashion Decades":"👠","Things You Find at the Beach":"🏖️","Playground Equipment":"🛝","Things in a Wallet":"💳","Things in a Purse":"👛","Famous Scientists":"🔬","Things Under the Sea":"🤿","Bathroom Items":"🛁","Types of Clouds":"☁️","Seasons & Holidays":"📅","Shapes":"🔷","Things in a Park":"🌳","Cleaning Supplies":"🧹","Things That Bounce":"⚾","Types of Stores":"🏬","Types of Rain":"🌧️","Dessert Toppings":"🍫"};
+  return map[cat] || '📦';
+}
+
+/* ==========================================
+   GAME LOGIC
+   ========================================== */
+function startGame() {
+  if (!state.selectedCategory || state.players.length < 3) return;
+  const words = WORD_PACKS[state.selectedCategory];
+  state.secretWord = words[Math.floor(Math.random() * words.length)];
+  state.imposterIndex = Math.floor(Math.random() * state.players.length);
+  state.currentPlayerIndex = 0;
+  state.gamePhase = 'reveal';
+  // Update recent
+  state.recentCategories = [state.selectedCategory, ...state.recentCategories.filter(c => c !== state.selectedCategory)].slice(0, 20);
+  localStorage.setItem('imp_recent', JSON.stringify(state.recentCategories));
+  showPassScreen();
+  playSound('success');
+}
+
+function showPassScreen() {
+  const name = state.players[state.currentPlayerIndex];
+  document.getElementById('pass-player-name').textContent = name;
+  document.getElementById('pass-progress').textContent = `Player ${state.currentPlayerIndex + 1} of ${state.players.length}`;
+  showScreen('screen-pass');
+}
+
+/* ==========================================
+   ROLE REVEAL WITH ANTI-CHEAT
+   ========================================== */
+let holdTimer = null;
+let holdStart = 0;
+const HOLD_DURATION = 600;
+
+function showReveal() {
+  const privacy = document.getElementById('reveal-privacy');
+  const content = document.getElementById('reveal-content');
+  privacy.style.display = 'flex';
+  content.style.opacity = '0';
+  document.getElementById('hold-progress').style.transform = 'rotate(0deg)';
+  showScreen('screen-reveal');
+}
+
+function startHold(e) {
+  e.preventDefault();
+  holdStart = Date.now();
+  holdTimer = requestAnimationFrame(updateHold);
+}
+
+function updateHold() {
+  const elapsed = Date.now() - holdStart;
+  const progress = Math.min(elapsed / HOLD_DURATION, 1);
+  document.getElementById('hold-progress').style.transform = `rotate(${progress * 360}deg)`;
+  if (progress >= 1) {
+    revealRole();
+    return;
+  }
+  holdTimer = requestAnimationFrame(updateHold);
+}
+
+function endHold() {
+  if (holdTimer) cancelAnimationFrame(holdTimer);
+  document.getElementById('hold-progress').style.transform = 'rotate(0deg)';
+}
+
+function revealRole() {
+  const privacy = document.getElementById('reveal-privacy');
+  const content = document.getElementById('reveal-content');
+  const isImposter = state.currentPlayerIndex === state.imposterIndex;
+  privacy.style.display = 'none';
+  content.style.opacity = '1';
+  document.getElementById('reveal-category').textContent = `Category: ${state.selectedCategory}`;
+  if (isImposter) {
+    document.getElementById('reveal-role-icon').textContent = '🕵️';
+    document.getElementById('reveal-role-text').innerHTML = '<div class="imposter-text">YOU ARE THE IMPOSTER</div>';
+    document.getElementById('reveal-word-container').innerHTML = '<p style="color:var(--text2);font-size:14px;margin-top:8px">You don\'t know the secret word.<br>Blend in and don\'t get caught!</p>';
+    playSound('danger');
+  } else {
+    document.getElementById('reveal-role-icon').textContent = '✅';
+    document.getElementById('reveal-role-text').innerHTML = '<div style="font-size:16px;color:var(--text2);font-weight:600">You are a Crewmate</div>';
+    document.getElementById('reveal-word-container').innerHTML = `<div class="word-text" style="margin-top:8px">${esc(state.secretWord)}</div>`;
+    playSound('reveal');
+  }
+  haptic();
+}
+
+function hideRole() {
+  state.currentPlayerIndex++;
+  if (state.currentPlayerIndex >= state.players.length) {
+    showScreen('screen-discuss');
+    document.getElementById('discuss-category').textContent = `Category: ${state.selectedCategory}`;
+    playSound('success');
+  } else {
+    showPassScreen();
+  }
+  haptic();
+}
+
+/* ==========================================
+   END GAME
+   ========================================== */
+function showImposterReveal() {
+  const modal = document.getElementById('modal-content');
+  modal.innerHTML = `
+    <div style="text-align:center">
+      <div style="font-size:48px;margin-bottom:12px">⚠️</div>
+      <h3 style="font-size:20px;font-weight:700;margin-bottom:8px">Reveal the Imposter?</h3>
+      <p style="color:var(--text2);margin-bottom:20px">Make sure everyone has voted first!</p>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-secondary btn-block" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger btn-block" onclick="closeModal();revealImposter()">Reveal!</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-overlay').classList.add('active');
+}
+
+function revealImposter() {
+  document.getElementById('end-imposter').textContent = state.players[state.imposterIndex];
+  document.getElementById('end-category').textContent = state.selectedCategory;
+  document.getElementById('end-word').textContent = state.secretWord;
+  showScreen('screen-end');
+  spawnConfetti();
+  recordStats();
+  playSound('success');
+}
+
+function playAgainSame() {
+  state.selectedCategory = null;
+  document.getElementById('btn-start-game').disabled = true;
+  showScreen('screen-categories');
+  renderCategoryGrid();
+}
+
+/* ==========================================
+   CONFETTI
+   ========================================== */
+function spawnConfetti() {
+  if (!state.settings.animations) return;
+  const container = document.getElementById('confetti-container');
+  container.innerHTML = '';
+  const colors = ['#7c3aed','#a855f7','#ec4899','#f59e0b','#22c55e','#6366f1','#ef4444','#06b6d4'];
+  for (let i = 0; i < 50; i++) {
+    const el = document.createElement('div');
+    el.style.cssText = `position:absolute;width:${6 + Math.random() * 8}px;height:${6 + Math.random() * 8}px;background:${colors[Math.floor(Math.random() * colors.length)]};left:${Math.random() * 100}%;top:-20px;border-radius:${Math.random() > 0.5 ? '50%' : '2px'};animation:confetti ${1.5 + Math.random() * 2}s ease-out ${Math.random() * 0.5}s forwards`;
+    container.appendChild(el);
+  }
+  setTimeout(() => container.innerHTML = '', 4000);
+}
+
+/* ==========================================
+   STATISTICS
+   ========================================== */
+function recordStats() {
+  const s = state.stats;
+  s.gamesPlayed++;
+  s.currentStreak++;
+  // Track unique players
+  state.players.forEach(p => { if (!s.uniquePlayers.includes(p)) s.uniquePlayers.push(p); });
+  // Track category usage
+  s.categoryUsage[state.selectedCategory] = (s.categoryUsage[state.selectedCategory] || 0) + 1;
+  // Track imposter frequency
+  const imp = state.players[state.imposterIndex];
+  s.imposterCounts[imp] = (s.imposterCounts[imp] || 0) + 1;
+  localStorage.setItem('imp_stats', JSON.stringify(s));
+  updateStats();
+}
+
+function updateStats() {
+  const s = state.stats;
+  document.getElementById('stat-games').textContent = s.gamesPlayed;
+  document.getElementById('stat-players').textContent = s.uniquePlayers.length;
+  document.getElementById('stat-categories').textContent = Object.keys(s.categoryUsage).length;
+  document.getElementById('stat-streak').textContent = s.currentStreak;
+  // Top categories
+  const topCats = Object.entries(s.categoryUsage).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  document.getElementById('stat-top-cats').innerHTML = topCats.length ? topCats.map(([cat, count], i) => `
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:12px;color:var(--text2);width:20px">#${i + 1}</span>
+      <span style="flex:1;font-weight:500">${getCatEmoji(cat)} ${esc(cat)}</span>
+      <span class="badge" style="background:var(--surface)">${count}×</span>
+    </div>
+  `).join('') : '<p style="color:var(--text2);font-size:13px">No games played yet</p>';
+  // Imposter frequency
+  const imps = Object.entries(s.imposterCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  document.getElementById('stat-imposters').innerHTML = imps.length ? imps.map(([name, count], i) => `
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:12px;color:var(--text2);width:20px">#${i + 1}</span>
+      <span style="flex:1;font-weight:500">🕵️ ${esc(name)}</span>
+      <span class="badge" style="background:var(--surface)">${count}×</span>
+    </div>
+  `).join('') : '<p style="color:var(--text2);font-size:13px">No games played yet</p>';
+}
+
+function resetStats() {
+  const modal = document.getElementById('modal-content');
+  modal.innerHTML = `
+    <div style="text-align:center">
+      <div style="font-size:48px;margin-bottom:12px">⚠️</div>
+      <h3 style="font-size:20px;font-weight:700;margin-bottom:8px">Reset Statistics?</h3>
+      <p style="color:var(--text2);margin-bottom:20px">This cannot be undone!</p>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-secondary btn-block" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger btn-block" onclick="doResetStats()">Reset</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-overlay').classList.add('active');
+}
+
+function doResetStats() {
+  state.stats = {gamesPlayed:0,uniquePlayers:[],categoryUsage:{},imposterCounts:{},currentStreak:0};
+  localStorage.setItem('imp_stats', JSON.stringify(state.stats));
+  updateStats();
+  closeModal();
+  showToast('Statistics reset!');
+}
+
+/* ==========================================
+   AI CATEGORY GENERATION (OLLAMA)
+   ========================================== */
+async function testOllama() {
+  saveSettings();
+  const statusEl = document.getElementById('ai-status');
+  statusEl.textContent = '⏳ Testing connection...';
+  statusEl.style.color = 'var(--warning)';
+  try {
+    const res = await fetch(state.settings.ollamaUrl + '/api/tags', { method: 'GET', signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const data = await res.json();
+      const models = (data.models || []).map(m => m.name).join(', ');
+      statusEl.textContent = `✅ Connected! Models: ${models || 'none'}`;
+      statusEl.style.color = 'var(--success)';
+    } else {
+      throw new Error('Bad response');
+    }
+  } catch (e) {
+    statusEl.textContent = '❌ Connection failed. Is Ollama running?';
+    statusEl.style.color = 'var(--danger)';
+  }
+}
+
+async function generateAICategory() {
+  saveSettings();
+  const statusEl = document.getElementById('ai-status');
+  statusEl.textContent = '⏳ Generating category...';
+  statusEl.style.color = 'var(--warning)';
+  try {
+    const prompt = 'Generate a fun category for a word guessing party game with exactly 50 unique words. Respond ONLY with JSON in this exact format: {"category":"CategoryName","words":["word1","word2",...]}. Be creative and pick an unusual category not commonly seen.';
+    const res = await fetch(state.settings.ollamaUrl + '/api/generate', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ model: state.settings.ollamaModel, prompt, stream: false }),
+      signal: AbortSignal.timeout(60000)
+    });
+    if (!res.ok) throw new Error('Generation failed');
+    const data = await res.json();
+    const text = data.response || '';
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('Invalid JSON response');
+    const parsed = JSON.parse(jsonMatch[0]);
+    if (!parsed.category || !Array.isArray(parsed.words) || parsed.words.length < 5) throw new Error('Invalid format');
+    WORD_PACKS[parsed.category] = parsed.words;
+    renderCategoryGrid();
+    renderLibrary();
+    statusEl.textContent = `✅ Created "${parsed.category}" with ${parsed.words.length} words!`;
+    statusEl.style.color = 'var(--success)';
+    showToast(`New category: ${parsed.category}`);
+  } catch (e) {
+    statusEl.textContent = `❌ ${e.message || 'Generation failed'}`;
+    statusEl.style.color = 'var(--danger)';
+  }
+}
+
+/* ==========================================
+   UTILITIES
+   ========================================== */
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('active');
+}
+
+let toastTimer;
+function showToast(msg) {
+  let toast = document.getElementById('toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:12px 24px;border-radius:12px;font-size:14px;font-weight:600;z-index:200;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  toast.style.transform = 'translateX(-50%) translateY(0)';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(-50%) translateY(20px)';
+  }, 2000);
+}
+
+/* ==========================================
+   INIT
+   ========================================== */
+window.addEventListener('DOMContentLoaded', init);
+window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => {
+  if (state.settings.theme === 'system') applyTheme('system');
+});
+</script>
+</body>
+</html>
